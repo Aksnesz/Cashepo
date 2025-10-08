@@ -1,15 +1,48 @@
-import React, { useState } from 'react';
-import { View, TextInput, Button, StyleSheet, Text } from 'react-native';
+
 import { useRouter } from 'expo-router';
+import React, { useState } from 'react';
+import { ActivityIndicator, Button, StyleSheet, Text, TextInput, View } from 'react-native';
+import { loginWithUsernamePassword, UserRecord } from '../../firebase/db';
 
 export default function LoginScreen() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const router = useRouter();
 
-  const onLogin = () => {
-    // Navigate to the dashboard after login
-    router.replace('/dashboard');
+  const onLogin = async () => {
+    setError(null);
+    if (!username || !password) {
+      setError('Por favor ingresa usuario y contraseña');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await loginWithUsernamePassword(username.trim(), password);
+      if (!res.ok) {
+        setError(res.error || 'Error de autenticación');
+        setLoading(false);
+        return;
+      }
+
+  const user: UserRecord | undefined = res.user;
+  const role = (user?.role || '').toLowerCase();
+
+      // Route based on role
+      if (role === 'lacayo') {
+        router.replace('/dashboard');
+      } else if (role === 'patron') {
+        router.replace('/dashboardadmin');
+      } else {
+        setError('Rol de usuario no reconocido');
+      }
+    } catch (err: any) {
+      setError(err?.message ?? 'Error inesperado');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -29,7 +62,14 @@ export default function LoginScreen() {
         secureTextEntry
         style={styles.input}
       />
-      <Button title="Entrar" onPress={onLogin} />
+
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+
+      {loading ? (
+        <ActivityIndicator />
+      ) : (
+        <Button title="Entrar" onPress={onLogin} />
+      )}
     </View>
   );
 }
@@ -51,5 +91,10 @@ const styles = StyleSheet.create({
     padding: 10,
     borderRadius: 6,
     marginBottom: 12,
+  },
+  error: {
+    color: 'red',
+    marginBottom: 12,
+    textAlign: 'center',
   },
 });

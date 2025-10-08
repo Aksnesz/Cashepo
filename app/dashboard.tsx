@@ -1,21 +1,44 @@
-import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import React from 'react';
+import { Alert, Platform, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { signOutUser } from '../firebase/authHelpers';
 
 export default function Dashboard() {
   const router = useRouter();
+  const handleSignOut = async () => {
+    const res = await signOutUser();
+    if (!res.ok) {
+      Alert.alert('Error', res.error || 'No se pudo cerrar sesión');
+      return;
+    }
+    router.replace('/');
+  };
+  const { width } = useWindowDimensions();
+  const isNarrow = width < 380;
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Dashboard</Text>
+      <View style={styles.headerRow}>
+        <View style={styles.headerLeft} />
+        <Text style={styles.title}>Dashboard</Text>
+        <View style={[styles.headerRight, isNarrow ? styles.headerRightColumn : undefined]}>
+          {Platform.OS !== 'web' ? (
+            <TouchableOpacity style={[styles.iconButton, styles.logoutIconButton]} onPress={handleSignOut} accessibilityLabel="Cerrar sesión">
+              <Ionicons name="log-out-outline" size={20} color="#fff" />
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity style={styles.headerLogoutButton} onPress={handleSignOut}>
+              <Text style={styles.headerButtonText}>Cerrar sesión</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      </View>
       <View style={styles.buttonsContainer}>
         <TouchableOpacity style={[styles.button, styles.ingreso]} onPress={() => {}}>
           <Text style={styles.buttonText}>Registrar ingreso</Text>
         </TouchableOpacity>
         <TouchableOpacity style={[styles.button, styles.egreso]} onPress={() => {}}>
           <Text style={styles.buttonText}>Registrar egreso</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={[styles.button, styles.admin]} onPress={() => router.push('/dashboardadmin')}>
-          <Text style={styles.buttonText}>Admin</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -33,7 +56,7 @@ const styles = StyleSheet.create({
     fontSize: 28,
     fontWeight: '600',
     textAlign: 'center',
-    marginBottom: 24,
+    marginBottom: 0,
   },
   buttonsContainer: {
     gap: 16,
@@ -57,5 +80,45 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 18,
     fontWeight: '600',
+  },
+  headerRow: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  headerLeft: { width: 80 },
+  headerRight: { flexDirection: 'row', gap: 8 },
+  headerButton: {
+    backgroundColor: '#1976D2',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+  },
+  headerLogoutButton: {
+    backgroundColor: '#D32F2F',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+  },
+  headerRightColumn: {
+    flexDirection: 'column',
+    gap: 8,
+  },
+  headerButtonText: {
+    color: '#fff',
+    fontWeight: '600',
+  },
+  iconButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#1976D2',
+  },
+  logoutIconButton: {
+    backgroundColor: '#D32F2F',
   },
 });
