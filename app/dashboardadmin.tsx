@@ -49,6 +49,9 @@ export default function Dashboard() {
         <TouchableOpacity style={[styles.button, styles.egreso]} onPress={() => {}}>
           <Text style={styles.buttonText}>Registrar egreso</Text>
         </TouchableOpacity>
+                <TouchableOpacity style={[styles.button, styles.reporte]} onPress={() => {}}>
+          <Text style={styles.buttonText}>Reportes</Text>
+        </TouchableOpacity>
       </View>
     </View>
   );
@@ -81,6 +84,9 @@ const styles = StyleSheet.create({
   },
   egreso: {
     backgroundColor: '#F44336',
+  },
+  reporte: {
+    backgroundColor: '#1976D2',
   },
   buttonText: {
     color: '#ffffff',
