@@ -4,13 +4,18 @@ import { Picker } from "@react-native-picker/picker";
 import { collection, addDoc } from "firebase/firestore";
 import { db } from "@/firebase/firebaseConfig";
 
+// el nombre de la funcion lo copie de un tab que estaba ya en el proyecto cuando lo creas.
 export default function TabTwoScreen() {
   const [monto, setMonto] = useState("");
   const [tipo, setTipo] = useState("");
   const [descripcion, setDescripcion] = useState("");
 
+// le estoy diciendo que la coleccion se llama ingresos por si no existe se hace la coleccion ingresos y si si existe lo mete en la coleccion ingresos y asi 
   const ingresosRef = collection(db, "ingresos");
 
+// funcion para agregar ingresos, lo que hace es que si no hay monto o tipo no hace nada
+// si hay monto y tipo hace un addDoc que es agregar un documento a la coleccion ingresos
+//despues de agregar el documento limpia los campos y muestra una alerta que dice que se guardo correctamente
   const agregarIngreso = async () => {
     if (!monto || !tipo) return alert("Completa al menos monto y tipo");
     await addDoc(ingresosRef, {

@@ -9,6 +9,7 @@ import {
 } from "firebase/firestore";
 import { db } from "@/firebase/firebaseConfig";
 
+//la funcion se llama igual a la de ingresos pq nomas la copie jeje
 export default function TabEgresosScreen() {
   const [monto, setMonto] = useState("");
   const [categoria, setCategoria] = useState("");
@@ -16,27 +17,44 @@ export default function TabEgresosScreen() {
   const [categorias, setCategorias] = useState<string[]>([]);
   const [nuevaCategoria, setNuevaCategoria] = useState("");
 
+// tenemos 2 colecciones una para egresos y otra para categorias, porque el usuario puede crear varias categorias
   const egresosRef = collection(db, "egresos");
   const categoriasRef = collection(db, "categorias");
 
-  // 🧩 Cargar categorías desde Firestore en tiempo real
+// se usa el useEffect para que cuando se monte el componente haga una suscripcion a la coleccion categorias
+// y cada vez que haya un cambio en la coleccion categorias se actualice el estado de categorias
+    //El una suscripcion es para escuchar los cambios en tiempo real cuando el componente este en la pantalla
+    //Y se actualice la lista de categorias automaticamente
+    //El unsubscribe es para limpiar la suscripcion cuando el componente se desmonte
+    //y asi evitar fugas de memoria, las fugas de memoria son cuando se siguen consumiendo recursos
+    //aunque el componente ya no este en la pantalla
+    //y eso puede hacer que la app se ponga lenta o se caiga.
+    //El onSnapshot es una funcion de firebase que recibe la referencia de la coleccion
+    //y una funcion que se ejecuta cada vez que hay un cambio en la coleccion
+    //y recibe un snapshot que es un objeto que contiene los documentos de la coleccion que loco no
+    //El snapshot tiene una propiedad docs que es un array de documentos
   useEffect(() => {
     const unsubscribe = onSnapshot(categoriasRef, (snapshot) => {
       const lista = snapshot.docs
-        .map((doc) => doc.data().nombre)
+        .map((doc) => doc.data().nombre) // accedemos al campo nombre del documento
         .filter((n) => n); // filtra vacíos
-      setCategorias(lista);
+      setCategorias(lista); //y despues tenemos la lista esta que se vuelve el estado categorias
     });
 
     return () => unsubscribe();
-  }, []);
+  }, []); // El array vacio es para que se ejecute solo una vez cuando se monte el componente y no cada vez que se renderice 
 
-  // ➕ Agregar nueva categoría
+  //Agregar nueva categoría
+  //!nuevaCategoria.trim() esto es para validar que la categoría no esté vacía y el trim es para quitar los espacios en blanco al inicio y al final
+  //si la categoria esta vacia muestra una alerta
+  //si no esta vacia hace un addDoc que es para agregar un documento a la coleccion categorias
+  //despues de agregar el documento limpia el campo y muestra una alerta que dice que se agrego correctamente
+  //si hay un error muestra una alerta con el error
   const agregarCategoria = async () => {
-    if (!nuevaCategoria.trim()) return Alert.alert("Error", "Escribe un nombre válido");
+    if (!nuevaCategoria.trim()) return Alert.alert("Error", "Escribe un nombre válido"); 
     try {
       await addDoc(categoriasRef, {
-        nombre: nuevaCategoria.trim(),
+        nombre: nuevaCategoria.trim(), // esto se pone para que no haya espacios en blanco al inicio y al final
         tipo: "egreso",
       });
       setNuevaCategoria("");
@@ -46,7 +64,7 @@ export default function TabEgresosScreen() {
     }
   };
 
-  // 💸 Agregar nuevo egreso
+  //Agregar nuevo egreso
   const agregarEgreso = async () => {
     if (!monto || !categoria) return Alert.alert("Error", "Completa monto y categoría");
     try {
@@ -60,6 +78,7 @@ export default function TabEgresosScreen() {
       setMonto("");
       setCategoria("");
       setDescripcion("");
+      alert("Egreso guardado correctamente");
       Alert.alert("Éxito", "Egreso guardado correctamente");
     } catch (error) {
       Alert.alert("Error", String(error));
