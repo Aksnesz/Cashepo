@@ -18,6 +18,7 @@ export default function TabTwoScreen() {
       monto_total: parseFloat(monto),
       tipo,
       descripcion,
+      uid: "HolaJoseYosoylaprueba1234",
     });
     setMonto("");
     setTipo("");

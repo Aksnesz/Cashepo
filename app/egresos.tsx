@@ -55,6 +55,7 @@ export default function TabEgresosScreen() {
         monto: parseFloat(monto),
         categoria,
         descripcion,
+        uid: "HolaJoseYosoylaprueba1234"
       });
       setMonto("");
       setCategoria("");
