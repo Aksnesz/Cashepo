@@ -1,5 +1,6 @@
 // firebase/firebaseConfig.ts
 import { initializeApp } from "firebase/app";
+import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 
 // Configuración de tu app Firebase
@@ -17,3 +18,4 @@ const app = initializeApp(firebaseConfig);
 
 // Exportar la instancia de Firestore
 export const db = getFirestore(app);
+export const auth = getAuth(app);
