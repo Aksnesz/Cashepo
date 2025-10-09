@@ -46,7 +46,7 @@ export default function Dashboard() {
         <TouchableOpacity style={[styles.button, styles.ingreso]} onPress={() => router.push("/ingresos")}>
           <Text style={styles.buttonText}>Registrar ingreso</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={[styles.button, styles.egreso]} onPress={() => {}}>
+        <TouchableOpacity style={[styles.button, styles.egreso]} onPress={() => router.push("/egresos")}>
           <Text style={styles.buttonText}>Registrar egreso</Text>
         </TouchableOpacity>
                 <TouchableOpacity style={[styles.button, styles.reporte]} onPress={() => {}}>

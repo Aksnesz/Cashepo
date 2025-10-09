@@ -50,11 +50,8 @@ export default function TabTwoScreen() {
         }}
       >
         <Picker.Item label="Selecciona un tipo" value="" />
-        <Picker.Item label="Venta" value="venta" />
-        <Picker.Item label="Servicio" value="servicio" />
-        <Picker.Item label="Salario" value="salario" />
-        <Picker.Item label="Inversión" value="inversion" />
-        <Picker.Item label="Otro" value="otro" />
+        <Picker.Item label="Efectivo" value="efectivo" />
+        <Picker.Item label="Tarjeta de credito/debito" value="tcd" />
       </Picker>
 
       <TextInput
