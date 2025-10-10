@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { ActivityIndicator, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { loginWithUsernamePassword, UserRecord } from '../../firebase/db';
+import { useResponsive } from '../../hooks/useResponsive';
 
 export default function LoginScreen() {
   const [username, setUsername] = useState('');
@@ -12,6 +13,7 @@ export default function LoginScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
+  const { isSmallScreen } = useResponsive();
 
   const onLogin = async () => {
     setError(null);
@@ -46,6 +48,8 @@ export default function LoginScreen() {
       setLoading(false);
     }
   };
+
+  const styles = getStyles(isSmallScreen);
 
   return (
     <View style={styles.page}>
@@ -91,7 +95,7 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (isSmallScreen: boolean) => StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: 'center',
@@ -125,12 +129,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   logo: {
-    width: 380,
-    height: 140,
+    width: isSmallScreen ? 280 : 380,
+    height: isSmallScreen ? 100 : 140,
   },
   logoWrap: {
     alignItems: 'center',
-    marginBottom: -39,
+    marginBottom: 20,
     marginTop: 14,
   },
   form: {
@@ -172,7 +176,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     alignItems: 'center',
   marginTop: 6,
-    width: 150,
+    width: isSmallScreen ? 120 : 150,
     alignSelf: 'center',
     // shadow
     shadowColor: '#7ed956',
@@ -198,7 +202,7 @@ const styles = StyleSheet.create({
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'flex-start',
+    justifyContent: 'center',
     position: 'relative',
     alignSelf: 'center',
   },
@@ -208,12 +212,10 @@ const styles = StyleSheet.create({
     zIndex: 2,
     fontSize: 18,
     color: '#000',
-    top: '50%',
-    transform: [{ translateY: -12 }],
   },
   // Estilo para inputs más cortos y centrados
   shortInput: {
-    width: 260,
+    width: isSmallScreen ? 220 : 260,
     alignSelf: 'center',
     marginBottom: 6,
     paddingLeft: 44,

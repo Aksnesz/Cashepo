@@ -6,10 +6,13 @@ import { ThemedView } from '@/components/themed-view';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useResponsive } from '../../hooks/useResponsive';
 
 export function Collapsible({ children, title }: PropsWithChildren & { title: string }) {
   const [isOpen, setIsOpen] = useState(false);
   const theme = useColorScheme() ?? 'light';
+  const { isSmallScreen } = useResponsive();
+  const styles = getStyles(isSmallScreen);
 
   return (
     <ThemedView>
@@ -32,14 +35,14 @@ export function Collapsible({ children, title }: PropsWithChildren & { title: st
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (isSmallScreen: boolean) => StyleSheet.create({
   heading: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: isSmallScreen ? 4 : 6,
   },
   content: {
-    marginTop: 6,
-    marginLeft: 24,
+    marginTop: isSmallScreen ? 4 : 6,
+    marginLeft: isSmallScreen ? 20 : 24,
   },
 });

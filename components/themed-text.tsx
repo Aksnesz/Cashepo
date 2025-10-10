@@ -1,6 +1,7 @@
 import { StyleSheet, Text, type TextProps } from 'react-native';
 
 import { useThemeColor } from '@/hooks/use-theme-color';
+import { useResponsive } from '../hooks/useResponsive';
 
 export type ThemedTextProps = TextProps & {
   lightColor?: string;
@@ -16,6 +17,8 @@ export function ThemedText({
   ...rest
 }: ThemedTextProps) {
   const color = useThemeColor({ light: lightColor, dark: darkColor }, 'text');
+  const { isSmallScreen } = useResponsive();
+  const styles = getStyles(isSmallScreen);
 
   return (
     <Text
@@ -33,32 +36,32 @@ export function ThemedText({
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (isSmallScreen: boolean) => StyleSheet.create({
   default: {
-    fontSize: 16,
-    lineHeight: 24,
+    fontSize: isSmallScreen ? 14 : 16,
+    lineHeight: isSmallScreen ? 20 : 24,
     // body text uses Open Sans regular
     fontFamily: 'OpenSans_400Regular',
   },
   defaultSemiBold: {
-    fontSize: 16,
-    lineHeight: 24,
+    fontSize: isSmallScreen ? 14 : 16,
+    lineHeight: isSmallScreen ? 20 : 24,
     // prefer Open Sans semi-bold if available
     fontFamily: 'OpenSans_600SemiBold',
   },
   title: {
-    fontSize: 32,
+    fontSize: isSmallScreen ? 28 : 32,
     // headers use Lato bold
     fontFamily: 'Lato_700Bold',
-    lineHeight: 32,
+    lineHeight: isSmallScreen ? 28 : 32,
   },
   subtitle: {
-    fontSize: 20,
+    fontSize: isSmallScreen ? 18 : 20,
     fontFamily: 'Lato_700Bold',
   },
   link: {
-    lineHeight: 30,
-    fontSize: 16,
+    lineHeight: isSmallScreen ? 26 : 30,
+    fontSize: isSmallScreen ? 14 : 16,
     color: '#0a7ea4',
   },
 });

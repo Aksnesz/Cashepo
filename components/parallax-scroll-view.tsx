@@ -10,6 +10,7 @@ import Animated, {
 import { ThemedView } from '@/components/themed-view';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useThemeColor } from '@/hooks/use-theme-color';
+import { useResponsive } from '../hooks/useResponsive';
 
 const HEADER_HEIGHT = 250;
 
@@ -27,22 +28,28 @@ export default function ParallaxScrollView({
   const colorScheme = useColorScheme() ?? 'light';
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   const scrollOffset = useScrollOffset(scrollRef);
+  const { isSmallScreen } = useResponsive();
+
+  const headerHeight = isSmallScreen ? 200 : HEADER_HEIGHT;
+
   const headerAnimatedStyle = useAnimatedStyle(() => {
     return {
       transform: [
         {
           translateY: interpolate(
             scrollOffset.value,
-            [-HEADER_HEIGHT, 0, HEADER_HEIGHT],
-            [-HEADER_HEIGHT / 2, 0, HEADER_HEIGHT * 0.75]
+            [-headerHeight, 0, headerHeight],
+            [-headerHeight / 2, 0, headerHeight * 0.75]
           ),
         },
         {
-          scale: interpolate(scrollOffset.value, [-HEADER_HEIGHT, 0, HEADER_HEIGHT], [2, 1, 1]),
+          scale: interpolate(scrollOffset.value, [-headerHeight, 0, headerHeight], [2, 1, 1]),
         },
       ],
     };
   });
+
+  const styles = getStyles(isSmallScreen, headerHeight);
 
   return (
     <Animated.ScrollView
@@ -62,17 +69,17 @@ export default function ParallaxScrollView({
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (isSmallScreen: boolean, headerHeight: number) => StyleSheet.create({
   container: {
     flex: 1,
   },
   header: {
-    height: HEADER_HEIGHT,
+    height: headerHeight,
     overflow: 'hidden',
   },
   content: {
     flex: 1,
-    padding: 32,
+    padding: isSmallScreen ? 16 : 32,
     gap: 16,
     overflow: 'hidden',
   },

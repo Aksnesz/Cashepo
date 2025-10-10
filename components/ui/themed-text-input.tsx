@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { StyleSheet, TextInput, TextInputProps } from 'react-native';
+import { useResponsive } from '../../hooks/useResponsive';
 
 export type ThemedTextInputProps = TextInputProps & {
   // placeholder prop will be forwarded but hidden on focus
@@ -7,6 +8,7 @@ export type ThemedTextInputProps = TextInputProps & {
 
 export function ThemedTextInput({ style, placeholder, onFocus, onBlur, ...rest }: ThemedTextInputProps) {
   const [focused, setFocused] = useState(false);
+  const { isSmallScreen } = useResponsive();
 
   const handleFocus: ThemedTextInputProps['onFocus'] = (e) => {
     setFocused(true);
@@ -17,6 +19,8 @@ export function ThemedTextInput({ style, placeholder, onFocus, onBlur, ...rest }
     setFocused(false);
     if (onBlur) onBlur(e as any);
   };
+
+  const styles = getStyles(isSmallScreen);
 
   return (
     <TextInput
@@ -29,13 +33,13 @@ export function ThemedTextInput({ style, placeholder, onFocus, onBlur, ...rest }
   );
 }
 
-const styles = StyleSheet.create({
+const getStyles = (isSmallScreen: boolean) => StyleSheet.create({
   input: {
     borderWidth: 1,
     borderColor: '#000',
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 26,
+    paddingVertical: isSmallScreen ? 6 : 8,
+    paddingHorizontal: isSmallScreen ? 10 : 12,
+    borderRadius: isSmallScreen ? 20 : 26,
     marginBottom: 12,
   },
   inputFocused: {
