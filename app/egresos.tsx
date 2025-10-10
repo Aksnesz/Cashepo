@@ -1,15 +1,19 @@
+import { ThemedText } from '@/components/themed-text';
 import { ThemedTextInput } from '@/components/ui/themed-text-input';
+import { ThemedPicker } from '@/components/ui/ThemedPicker';
 import { db } from "@/firebase/firebaseConfig";
 import {
-    addDoc,
-    collection,
-    onSnapshot,
+  addDoc,
+  collection,
+  deleteDoc,
+  getDocs,
+  onSnapshot,
+  query,
+  where,
 } from "firebase/firestore";
 import React, { useEffect, useState } from "react";
-import { Alert, TouchableOpacity, View, StyleSheet } from "react-native";
+import { Alert, FlatList, Modal, Pressable, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useResponsive } from '../hooks/useResponsive';
-import { ThemedText } from '@/components/themed-text';
-import ThemedPicker from '@/components/ui/ThemedPicker';
 
 //la funcion se llama igual a la de ingresos pq nomas la copie jeje
 export default function TabEgresosScreen() {
@@ -18,6 +22,7 @@ export default function TabEgresosScreen() {
   const [descripcion, setDescripcion] = useState("");
   const [categorias, setCategorias] = useState<string[]>([]);
   const [nuevaCategoria, setNuevaCategoria] = useState("");
+  const [modalVisible, setModalVisible] = useState(false);
   const { isSmallScreen } = useResponsive();
 
 // tenemos 2 colecciones una para egresos y otra para categorias, porque el usuario puede crear varias categorias
@@ -48,7 +53,7 @@ export default function TabEgresosScreen() {
     });
 
     return () => unsubscribe();
-  }, []); // No dependencies needed here as categoriasRef is stable
+  }, [categoriasRef]);
 
   //Agregar nueva categoría
   //!nuevaCategoria.trim() esto es para validar que la categoría no esté vacía y el trim es para quitar los espacios en blanco al inicio y al final
@@ -68,6 +73,34 @@ export default function TabEgresosScreen() {
     } catch (error) {
       Alert.alert("Error", String(error));
     }
+  };
+
+  const borrarCategoria = async (nombre: string) => {
+    // Confirmación antes de borrar. onPress no debe ser async directamente.
+    const doDelete = async () => {
+      try {
+        const q = query(categoriasRef, where('nombre', '==', nombre), where('tipo', '==', 'egreso'));
+        const snap = await getDocs(q);
+        if (snap.empty) {
+          Alert.alert('Error', 'No se encontró la categoría para borrar');
+          return;
+        }
+        const deletes = snap.docs.map(d => deleteDoc(d.ref));
+        await Promise.all(deletes);
+        Alert.alert('Éxito', 'Categoría(s) borrada(s)');
+      } catch (err) {
+        Alert.alert('Error', String(err));
+      }
+    };
+
+    Alert.alert(
+      'Confirmar',
+      `¿Borrar la categoría "${nombre}"? Esta acción no se puede deshacer.`,
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Borrar', style: 'destructive', onPress: () => { void doDelete(); } }
+      ]
+    );
   };
 
   //Agregar nuevo egreso
@@ -119,17 +152,54 @@ export default function TabEgresosScreen() {
         placeholder="Selecciona una categoría"
       />
 
-      {/* Agregar nueva categoría */}
-      <ThemedText style={styles.label}>Agregar nueva categoría</ThemedText>
-      <ThemedTextInput
-        placeholder="Ej: Mantenimiento, Gasolina, etc."
-        value={nuevaCategoria}
-        onChangeText={setNuevaCategoria}
-        style={styles.input}
-      />
-      <TouchableOpacity style={styles.secondaryButton} onPress={agregarCategoria}>
-        <ThemedText style={styles.secondaryButtonText}>Agregar categoría</ThemedText>
+      {/* Botón para editar categorías (abre modal) */}
+      <TouchableOpacity style={styles.secondaryButton} onPress={() => setModalVisible(true)}>
+        <ThemedText style={styles.secondaryButtonText}>Edición de categorías</ThemedText>
       </TouchableOpacity>
+
+      {/* Modal para crear / borrar categorías */}
+      <Modal
+        visible={modalVisible}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => setModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <ThemedText type="title" style={{ marginBottom: 10 }}>Edición de categorías</ThemedText>
+
+            <ThemedText style={styles.label}>Agregar nueva categoría</ThemedText>
+            <ThemedTextInput
+              placeholder="Ej: Mantenimiento, Gasolina, etc."
+              value={nuevaCategoria}
+              onChangeText={setNuevaCategoria}
+              style={styles.input}
+            />
+            <TouchableOpacity style={styles.button} onPress={agregarCategoria}>
+              <ThemedText style={styles.buttonText}>Agregar categoría</ThemedText>
+            </TouchableOpacity>
+
+            <ThemedText style={[styles.label, { marginTop: 15 }]}>Categorías existentes</ThemedText>
+            <FlatList
+              data={categorias}
+              keyExtractor={(item) => item}
+              renderItem={({ item }) => (
+                <View style={styles.categoryRow}>
+                  <Text style={styles.categoryText}>{item}</Text>
+                  <Pressable onPress={() => borrarCategoria(item)} style={styles.deleteButton}>
+                    <Text style={styles.deleteButtonText}>Borrar</Text>
+                  </Pressable>
+                </View>
+              )}
+              style={{ maxHeight: 200 }}
+            />
+
+            <TouchableOpacity style={[styles.secondaryButton, { marginTop: 15 }]} onPress={() => setModalVisible(false)}>
+              <ThemedText style={styles.secondaryButtonText}>Cerrar</ThemedText>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
 
       {/* Descripción */}
       <ThemedTextInput
@@ -193,5 +263,40 @@ const getStyles = (isSmallScreen: boolean) => StyleSheet.create({
   secondaryButtonText: {
     color: '#333',
     fontSize: 16,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  modalContent: {
+    backgroundColor: '#fff',
+    padding: 20,
+    borderRadius: 12,
+    width: '100%',
+    maxWidth: 500,
+  },
+  categoryRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
+  },
+  categoryText: {
+    fontSize: 16,
+  },
+  deleteButton: {
+    backgroundColor: '#ff6b6b',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  deleteButtonText: {
+    color: '#fff',
+    fontSize: 14,
   },
 });
