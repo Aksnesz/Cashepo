@@ -148,7 +148,7 @@ const ReporteScreen = () => {
       <View style={styles.selectorsRow}>
         <Picker
           selectedValue={selectedMonth}
-          style={{ height: 44, width: 160 }}
+          style={{ height: 50, width: 160 }}
           onValueChange={(itemValue) => setSelectedMonth(Number(itemValue))}
         >
           {monthNames.map((name, idx) => (
@@ -157,7 +157,7 @@ const ReporteScreen = () => {
         </Picker>
         <Picker
           selectedValue={selectedYear}
-          style={{ height: 44, width: 120, marginLeft: 16 }}
+          style={{ height: 50, width: 120, marginLeft: 16, marginRight: 16 }}
           onValueChange={(itemValue) => setSelectedYear(Number(itemValue))}
         >
           {availableYears.map((year, idx) => (
@@ -179,10 +179,11 @@ const ReporteScreen = () => {
       }
     ]
   }}
-  width={screenWidth}
+  width={screenWidth} // from react-native
   height={260}
   yAxisLabel=""
   yAxisSuffix=""
+  
   chartConfig={{
     backgroundColor: "#FFF",
     backgroundGradientFrom: "#FFF",
@@ -208,7 +209,8 @@ const ReporteScreen = () => {
   borderColor: '#e0e0e0',
   maxWidth: 520,
   alignSelf: 'center',
-  backgroundColor: '#f8f8f8'
+  backgroundColor: '#f8f8f8',
+  width: '80%',
 }}>
   {/* Encabezado */}
   <View style={{ flexDirection: 'row', backgroundColor: '#eeeeee' }}>
