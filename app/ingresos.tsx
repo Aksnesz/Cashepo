@@ -1,18 +1,21 @@
-import { ThemedTextInput } from '@/components/ui/themed-text-input';
-import { db } from "@/firebase/firebaseConfig";
-import { addDoc, collection } from "firebase/firestore";
-import React, { useState } from "react";
-import { TouchableOpacity, View, StyleSheet } from "react-native";
-import { useResponsive } from '../hooks/useResponsive';
 import { ThemedText } from '@/components/themed-text';
+import { ThemedTextInput } from '@/components/ui/themed-text-input';
 import ThemedPicker from '@/components/ui/ThemedPicker';
+import Toast, { ToastHandle } from '@/components/ui/Toast';
+import { auth, db } from "@/firebase/firebaseConfig";
+import { addDoc, collection, doc, getDoc } from "firebase/firestore";
+import React, { useRef, useState } from "react";
+import { StyleSheet, TouchableOpacity, View } from "react-native";
+import { useResponsive } from '../hooks/useResponsive';
 
 // el nombre de la funcion lo copie de un tab que estaba ya en el proyecto cuando lo creas.
 export default function TabTwoScreen() {
   const [monto, setMonto] = useState("");
   const [tipo, setTipo] = useState("");
   const [descripcion, setDescripcion] = useState("");
+  const [loading, setLoading] = useState(false);
   const { isSmallScreen } = useResponsive();
+  const toastRef = useRef<ToastHandle | null>(null);
 
 // le estoy diciendo que la coleccion se llama ingresos por si no existe se hace la coleccion ingresos y si si existe lo mete en la coleccion ingresos y asi 
   const ingresosRef = collection(db, "ingresos");
@@ -21,18 +24,61 @@ export default function TabTwoScreen() {
 // si hay monto y tipo hace un addDoc que es agregar un documento a la coleccion ingresos
 //despues de agregar el documento limpia los campos y muestra una alerta que dice que se guardo correctamente
   const agregarIngreso = async () => {
-    if (!monto || !tipo) return alert("Completa al menos monto y tipo");
-    await addDoc(ingresosRef, {
-      fecha: new Date(),
-      monto_total: parseFloat(monto),
-      tipo,
-      descripcion,
-      uid: "HolaJoseYosoylaprueba1234",
-    });
-    setMonto("");
-    setTipo("");
-    setDescripcion("");
-    alert("Ingreso guardado correctamente");
+    if (!monto || !tipo) {
+      toastRef.current?.show('Completa al menos monto y tipo', 'error');
+      return;
+    }
+    const montoNumber = parseFloat(monto);
+    if (isNaN(montoNumber) || montoNumber <= 0) {
+      toastRef.current?.show('Monto inválido. Debe ser mayor a 0', 'error');
+      return;
+    }
+
+    const user = auth.currentUser;
+    let username = user?.displayName ?? user?.email ?? user?.uid;
+  console.debug('auth.currentUser:', user);
+
+    // Si existe usuario autenticado, intentar leer su documento en users/{uid}
+    if (user?.uid) {
+      try {
+        const userDocRef = doc(db, "users", user.uid);
+        const userSnap = await getDoc(userDocRef);
+        if (userSnap.exists()) {
+          const data = userSnap.data() as any;
+          console.debug('users/{uid} doc data:', data);
+          // soportar varios nombres de campo posibles
+          username = data?.username ?? data?.user ?? data?.name ?? username;
+        }
+      } catch (err) {
+        console.warn("No se pudo leer users/{uid} para obtener username:", err);
+        // seguir con el valor de username ya calculado
+      }
+    }
+
+    try {
+      setLoading(true);
+      // Asegurar que username no sea undefined ni cadena vacía
+      if (username === undefined || username === null || username === '') {
+        username = 'anonymous';
+      }
+      console.debug('final username to save:', username);
+      await addDoc(ingresosRef, {
+        fecha: new Date(),
+        monto_total: montoNumber,
+        tipo,
+        descripcion,
+        username,
+      });
+  setMonto("");
+  setTipo("");
+  setDescripcion("");
+  toastRef.current?.show('Ingreso guardado correctamente', 'success');
+    } catch (err: any) {
+  console.error("Error guardando ingreso:", err);
+  toastRef.current?.show('Error al guardar ingreso: ' + (err?.message ?? String(err)), 'error');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const styles = getStyles(isSmallScreen);
@@ -71,9 +117,10 @@ export default function TabTwoScreen() {
         style={styles.input}
       />
 
-      <TouchableOpacity style={styles.button} onPress={agregarIngreso}>
-        <ThemedText style={styles.buttonText}>Guardar ingreso</ThemedText>
+      <TouchableOpacity style={styles.button} onPress={agregarIngreso} disabled={loading}>
+        <ThemedText style={styles.buttonText}>{loading ? 'Guardando...' : 'Guardar ingreso'}</ThemedText>
       </TouchableOpacity>
+      <Toast ref={toastRef} />
     </View>
   );
 }
