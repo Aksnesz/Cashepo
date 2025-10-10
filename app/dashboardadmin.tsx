@@ -167,11 +167,6 @@ const getStyles = (width: number, isSmallScreen: boolean) => StyleSheet.create({
     fontSize: 18,
     color: '#888',
   },
-  logoutButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 15,
-  },
   logoutButtonText: {
     color: '#fff',
     fontSize: 16,
