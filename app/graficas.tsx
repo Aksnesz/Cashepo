@@ -71,9 +71,32 @@ const Graficas: React.FC<GraficasProps> = ({
   if (tipo === 'utilidad') {
     const totalIngresos = ingresos.reduce((acc, item) => acc + (item.monto_total || 0), 0);
     const totalEgresos = egresos.reduce((acc, item) => acc + (item.monto || 0), 0);
+    const utilidad = totalIngresos - totalEgresos;
     const totalTransacciones = ingresos.length + egresos.length;
     const porcentajeIngresos = totalTransacciones ? (ingresos.length / totalTransacciones) * 100 : 0;
     const porcentajeEgresos = totalTransacciones ? (egresos.length / totalTransacciones) * 100 : 0;
+
+    // Calcular porcentajes para utilidad y egresos en pastel
+    const totalUtilidadEgresos = utilidad > 0 ? utilidad + totalEgresos : totalEgresos;
+    const porcentajeUtilidad = utilidad > 0 ? (utilidad / totalUtilidadEgresos) * 100 : 0;
+    const porcentajeTotalEgresos = utilidad > 0 ? (totalEgresos / totalUtilidadEgresos) * 100 : 100;
+
+    const dataPieUtilidad = [
+      {
+        name: 'Utilidad',
+        population: utilidad > 0 ? utilidad : 0,
+        color: '#388e3c',
+        legendFontColor: '#388e3c',
+        legendFontSize: 15,
+      },
+      {
+        name: 'Egresos',
+        population: totalEgresos,
+        color: '#d32f2f',
+        legendFontColor: '#d32f2f',
+        legendFontSize: 15,
+      }
+    ];
 
     const labels = ['Semana 1', 'Semana 2', 'Semana 3', 'Semana 4'];
     return (
@@ -107,6 +130,7 @@ const Graficas: React.FC<GraficasProps> = ({
           showBarTops={false}
         />
 
+        {/* Tabla semanal */}
         <View style={styles.tableContainer}>
           <View style={styles.tableRowHeader}>
             <Text style={styles.tableHeaderCol}>Semana</Text>
@@ -124,6 +148,34 @@ const Graficas: React.FC<GraficasProps> = ({
           ))}
         </View>
 
+        {/* Gráfica pastel utilidad/egresos */}
+        <Text style={styles.chartTitle}>Utilidad y Egresos Totales</Text>
+        <PieChart
+          data={dataPieUtilidad}
+          width={screenWidth}
+          height={180}
+          chartConfig={{
+            backgroundColor: '#FFF',
+            backgroundGradientFrom: '#FFF',
+            backgroundGradientTo: '#FFF',
+            decimalPlaces: 0,
+            color: (opacity = 1) => `rgba(25, 118, 210, ${opacity})`,
+            labelColor: () => '#1976D2',
+            propsForBackgroundLines: { strokeDasharray: '', stroke: '#EEEEEE' },
+            fillShadowGradient: '#1976D2',
+            fillShadowGradientOpacity: 1,
+            barPercentage: 0.7,
+          }}
+          accessor="population"
+          backgroundColor="#fff"
+          paddingLeft="16"
+          absolute
+        />
+        <Text style={styles.pieCaption}>
+          Utilidad: {utilidad} ({porcentajeUtilidad.toFixed(1)}%) | Egresos: {totalEgresos} ({porcentajeTotalEgresos.toFixed(1)}%)
+        </Text>
+
+        {/* Gráfica pastel original transacciones */}
         <Text style={styles.chartTitle}>Transacciones Totales</Text>
         <PieChart
           data={[

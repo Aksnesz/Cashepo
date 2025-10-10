@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import {
   Dimensions,
   FlatList,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -54,7 +55,7 @@ const ReporteScreen = () => {
   const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
   const [activeTab, setActiveTab] = useState<string>('ingreso');
   const [usernameFilter, setUsernameFilter] = useState<string>('');
-  const [categoriaFilter, setCategoriaFilter] = useState<string>('');
+  const [categoriaFilter, setCategoriaFilter] = useState<string>('todas');
   const [page, setPage] = useState<number>(1);
 
   useEffect(() => {
@@ -88,7 +89,7 @@ const ReporteScreen = () => {
 
   const filteredEgresos = egresos.filter(e =>
     (!usernameFilter || e.username === usernameFilter) &&
-    (!categoriaFilter || e.categoria === categoriaFilter) &&
+    (categoriaFilter === 'todas' || e.categoria === categoriaFilter) &&
     (new Date(e.fecha.seconds ? e.fecha.seconds * 1000 : e.fecha).getFullYear() === selectedYear) &&
     (new Date(e.fecha.seconds ? e.fecha.seconds * 1000 : e.fecha).getMonth() === selectedMonth)
   );
@@ -151,7 +152,6 @@ const ReporteScreen = () => {
   const handleNextPage = () => setPage(p => Math.min(totalPages, p + 1));
   const handlePrevPage = () => setPage(p => Math.max(1, p - 1));
 
-  // Header para ambas listas
   const ListHeaderComponent = (
     <>
       <View style={styles.buttonRow}>
@@ -168,7 +168,6 @@ const ReporteScreen = () => {
           </TouchableOpacity>
         ))}
       </View>
-
       <View style={styles.filterContainer}>
         <TextInput
           placeholder="Buscar por usuario..."
@@ -199,7 +198,6 @@ const ReporteScreen = () => {
           )}
         </View>
       </View>
-
       <View style={styles.selectorsRow}>
         <Picker
           selectedValue={selectedMonth}
@@ -224,7 +222,7 @@ const ReporteScreen = () => {
             style={{ height: 50, width: 200 }}
             onValueChange={value => setCategoriaFilter(value)}
           >
-            <Picker.Item label="Todas" value="" />
+            <Picker.Item label="Todas" value="todas" />
             {allCategorias.map(c => (
               <Picker.Item key={c} label={c} value={c} />
             ))}
@@ -307,9 +305,9 @@ const ReporteScreen = () => {
     );
   }
 
-  // Utilidad: usar solo View (¡no FlatList ni ScrollView!)
+  // Utilidad: ScrollView para que permita deslizar
   return (
-    <View style={{ flex: 1 }}>
+    <ScrollView style={{ flex: 1 }}>
       <View>
         {ListHeaderComponent}
         <Graficas
@@ -323,7 +321,7 @@ const ReporteScreen = () => {
           selectedYear={selectedYear}
         />
       </View>
-    </View>
+    </ScrollView>
   );
 };
 
