@@ -1,10 +1,10 @@
 import { ThemedText } from '@/components/themed-text';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { getAuth, onAuthStateChanged } from 'firebase/auth';
 import React, { useEffect, useState } from 'react';
 import { Alert, Modal, Pressable, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { signOutUser } from '../firebase/authHelpers';
+import { getCurrentUsername } from '../firebase/userStorage';
 import { useResponsive } from '../hooks/useResponsive';
 import EgresosScreen from './egresos';
 import IngresosScreen from './ingresos';
@@ -19,14 +19,18 @@ export default function Dashboard() {
   const [isMenuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
-    const auth = getAuth();
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      if (user) {
-        setUserName(user.displayName || user.email || 'Usuario');
+    // Cargar el nombre del usuario desde AsyncStorage
+    const loadUsername = async () => {
+      try {
+        const username = await getCurrentUsername();
+        setUserName(username);
+      } catch (error) {
+        console.error('Error cargando usuario:', error);
+        setUserName('Usuario');
       }
-    });
+    };
 
-    return () => unsubscribe();
+    loadUsername();
   }, []);
 
   const handleSignOut = async () => {

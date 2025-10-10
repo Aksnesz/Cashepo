@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { ActivityIndicator, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { loginWithUsernamePassword, UserRecord } from '../../firebase/db';
+import { saveCurrentUser } from '../../firebase/userStorage';
 import { useResponsive } from '../../hooks/useResponsive';
 
 export default function LoginScreen() {
@@ -31,8 +32,13 @@ export default function LoginScreen() {
         return;
       }
 
-  const user: UserRecord | undefined = res.user;
-  const role = (user?.role || '').toLowerCase();
+      const user: UserRecord | undefined = res.user;
+      const role = (user?.role || '').toLowerCase();
+
+      // Guardar el usuario en AsyncStorage
+      if (user) {
+        await saveCurrentUser(user);
+      }
 
       // Route based on role
       if (role === 'lacayo') {

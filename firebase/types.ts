@@ -13,6 +13,9 @@ export interface Ingreso {
   monto_total: number;
   tipo: string;
   descripcion?: string;
+  username?: string; // Nombre del usuario que creó el ingreso
+  userId?: string; // ID del usuario que creó el ingreso
+  createdBy?: string; // Campo adicional para identificar quién creó el registro
 }
 
 export interface Egreso {
@@ -21,6 +24,9 @@ export interface Egreso {
   monto: number;
   categoria: string;
   descripcion?: string;
+  username?: string; // Nombre del usuario que creó el egreso
+  userId?: string; // ID del usuario que creó el egreso
+  createdBy?: string; // Campo adicional para identificar quién creó el registro
 }
 
 export interface Categoria {

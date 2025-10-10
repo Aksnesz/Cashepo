@@ -2,6 +2,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedTextInput } from '@/components/ui/themed-text-input';
 import { ThemedPicker } from '@/components/ui/ThemedPicker';
 import { db } from "@/firebase/firebaseConfig";
+import { getCurrentUser } from "@/firebase/userStorage";
 import {
   addDoc,
   collection,
@@ -114,20 +115,38 @@ export default function TabEgresosScreen() {
   //Agregar nuevo egreso
   const agregarEgreso = async () => {
     if (!monto || !categoria) return Alert.alert("Error", "Completa monto y categoría");
+    
     try {
+      // Obtener el usuario actual desde AsyncStorage
+      const currentUser = await getCurrentUser();
+      let username = 'Anónimo';
+      let userId = 'anonymous';
+      
+      if (currentUser) {
+        // Priorizar diferentes campos de nombre
+        username = currentUser.username || currentUser.user || currentUser.email || `Usuario_${currentUser.id}`;
+        userId = currentUser.id;
+        console.debug('Usuario logueado:', { id: userId, username });
+      } else {
+        console.warn('No hay usuario logueado, guardando como anónimo');
+      }
+
       await addDoc(egresosRef, {
         fecha: new Date(),
         monto: parseFloat(monto),
         categoria,
         descripcion,
-        uid: "HolaJoseYosoylaprueba1234"
+        username,
+        userId, // ID del usuario para futuras consultas
+        createdBy: userId, // Campo adicional para identificar quién creó el registro
       });
+      
       setMonto("");
       setCategoria("");
       setDescripcion("");
-      alert("Egreso guardado correctamente");
       Alert.alert("Éxito", "Egreso guardado correctamente");
     } catch (error) {
+      console.error("Error guardando egreso:", error);
       Alert.alert("Error", String(error));
     }
   };

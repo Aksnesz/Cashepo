@@ -2,8 +2,9 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedTextInput } from '@/components/ui/themed-text-input';
 import ThemedPicker from '@/components/ui/ThemedPicker';
 import Toast, { ToastHandle } from '@/components/ui/Toast';
-import { auth, db } from "@/firebase/firebaseConfig";
-import { addDoc, collection, doc, getDoc } from "firebase/firestore";
+import { db } from "@/firebase/firebaseConfig";
+import { getCurrentUser } from "@/firebase/userStorage";
+import { addDoc, collection } from "firebase/firestore";
 import React, { useRef, useState } from "react";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { useResponsive } from '../hooks/useResponsive';
@@ -34,48 +35,40 @@ export default function TabTwoScreen() {
       return;
     }
 
-    const user = auth.currentUser;
-    let username = user?.displayName ?? user?.email ?? user?.uid;
-  console.debug('auth.currentUser:', user);
-
-    // Si existe usuario autenticado, intentar leer su documento en users/{uid}
-    if (user?.uid) {
-      try {
-        const userDocRef = doc(db, "users", user.uid);
-        const userSnap = await getDoc(userDocRef);
-        if (userSnap.exists()) {
-          const data = userSnap.data() as any;
-          console.debug('users/{uid} doc data:', data);
-          // soportar varios nombres de campo posibles
-          username = data?.username ?? data?.user ?? data?.name ?? username;
-        }
-      } catch (err) {
-        console.warn("No se pudo leer users/{uid} para obtener username:", err);
-        // seguir con el valor de username ya calculado
-      }
-    }
-
     try {
       setLoading(true);
-      // Asegurar que username no sea undefined ni cadena vacía
-      if (username === undefined || username === null || username === '') {
-        username = 'anonymous';
+      
+      // Obtener el usuario actual desde AsyncStorage
+      const currentUser = await getCurrentUser();
+      let username = 'Anónimo';
+      let userId = 'anonymous';
+      
+      if (currentUser) {
+        // Priorizar diferentes campos de nombre
+        username = currentUser.username || currentUser.user || currentUser.email || `Usuario_${currentUser.id}`;
+        userId = currentUser.id;
+        console.debug('Usuario logueado:', { id: userId, username });
+      } else {
+        console.warn('No hay usuario logueado, guardando como anónimo');
       }
-      console.debug('final username to save:', username);
+
       await addDoc(ingresosRef, {
         fecha: new Date(),
         monto_total: montoNumber,
         tipo,
         descripcion,
         username,
+        userId, // ID del usuario para futuras consultas
+        createdBy: userId, // Campo adicional para identificar quién creó el registro
       });
-  setMonto("");
-  setTipo("");
-  setDescripcion("");
-  toastRef.current?.show('Ingreso guardado correctamente', 'success');
+      
+      setMonto("");
+      setTipo("");
+      setDescripcion("");
+      toastRef.current?.show('Ingreso guardado correctamente', 'success');
     } catch (err: any) {
-  console.error("Error guardando ingreso:", err);
-  toastRef.current?.show('Error al guardar ingreso: ' + (err?.message ?? String(err)), 'error');
+      console.error("Error guardando ingreso:", err);
+      toastRef.current?.show('Error al guardar ingreso: ' + (err?.message ?? String(err)), 'error');
     } finally {
       setLoading(false);
     }
