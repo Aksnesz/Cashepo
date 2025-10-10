@@ -2,7 +2,7 @@ import { Picker } from '@react-native-picker/picker';
 import { collection, getDocs, getFirestore } from 'firebase/firestore';
 import React, { useEffect, useState } from 'react';
 import { Dimensions, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { BarChart } from 'react-native-chart-kit';
+import { BarChart, PieChart } from 'react-native-chart-kit';
 
 const screenWidth = Math.min(Dimensions.get('window').width - 40, 500);
 
@@ -102,33 +102,48 @@ const ReporteScreen = () => {
   return (
     <ScrollView contentContainerStyle={styles.scrollContainer}>
       <View style={styles.chartContainer}>
-        <Text style={styles.title}>Transacciones Totales</Text>
-        <BarChart
-          data={{
-            labels: ['Egresos', 'Ingresos'],
-            datasets: [
-              { data: [totalEgresos, totalIngresos] }
-            ]
-          }}
-          width={screenWidth}
-          height={220}
-          yAxisLabel=""
-          yAxisSuffix=""
-          chartConfig={{
-            backgroundColor: '#fff',
-            backgroundGradientFrom: '#fff',
-            backgroundGradientTo: '#fff',
-            decimalPlaces: 0,
-            color: (opacity = 1) => `rgba(25, 118, 210, ${opacity})`,
-            labelColor: () => '#888',
-            propsForBackgroundLines: { strokeDasharray: '' },
-          }}
-          style={styles.chart}
-        />
-        <Text style={styles.centerText}>
-          Egresos: {totalEgresos} ({porcentajeEgresos.toFixed(1)}%) | Ingresos: {totalIngresos} ({porcentajeIngresos.toFixed(1)}%)
-        </Text>
-      </View>
+  <Text style={styles.title}>Transacciones Totales</Text>
+  <PieChart
+    data={[
+      {
+        name: 'Egresos',
+        population: totalEgresos,
+        color: '#d32f2f',
+        legendFontColor: '#d32f2f',
+        legendFontSize: 15,
+      },
+      {
+        name: 'Ingresos',
+        population: totalIngresos,
+        color: '#388e3c',
+        legendFontColor: '#388e3c',
+        legendFontSize: 15,
+      },
+    ]}
+    width={screenWidth}
+    height={190}
+    chartConfig={{
+  backgroundColor: '#FFF',
+  backgroundGradientFrom: '#FFF',
+  backgroundGradientTo: '#FFF',
+  decimalPlaces: 0,
+  color: (opacity = 1) => `rgba(25, 118, 210, ${opacity})`, // azul
+  labelColor: () => '#1976D2',
+  propsForBackgroundLines: { strokeDasharray: '', stroke: '#EEEEEE' },
+  fillShadowGradient: '#1976D2',
+  fillShadowGradientOpacity: 1,
+  barPercentage: 0.6 // Opcional: ancho de barra
+}}
+
+    accessor="population"
+    backgroundColor="#fff"
+    paddingLeft="16"
+    absolute
+  />
+  <Text style={styles.centerText}>
+    Egresos: {totalEgresos} ({porcentajeEgresos.toFixed(1)}%) | Ingresos: {totalIngresos} ({porcentajeIngresos.toFixed(1)}%)
+  </Text>
+</View>
       {/* --- SELECTORES DE MES Y AÑO --- */}
       <View style={styles.selectorsRow}>
         <Picker
@@ -155,33 +170,36 @@ const ReporteScreen = () => {
         <Text style={styles.title}>
           Utilidad ({monthNames[selectedMonth]} {selectedYear} por semana)
         </Text>
-     <BarChart
+   <BarChart
   data={{
     labels: ['Semana 1', 'Semana 2', 'Semana 3', 'Semana 4'],
     datasets: [
       {
-        data: utilidadPorSemana,
-        color: (opacity = 1) => `rgba(25, 118, 210, ${opacity})`, // azul
-      },
-    ],
+        data: utilidadPorSemana
+      }
+    ]
   }}
   width={screenWidth}
   height={260}
   yAxisLabel=""
   yAxisSuffix=""
   chartConfig={{
-    backgroundColor: '#fff',
-    backgroundGradientFrom: '#fff',
-    backgroundGradientTo: '#fff',
+    backgroundColor: "#FFF",
+    backgroundGradientFrom: "#FFF",
+    backgroundGradientTo: "#FFF",
     decimalPlaces: 0,
     color: (opacity = 1) => `rgba(25, 118, 210, ${opacity})`,
-    labelColor: () => '#888',
-    propsForBackgroundLines: { strokeDasharray: '' },
+    labelColor: () => "#1976D2",
+    fillShadowGradient: '#1976D2',
+    fillShadowGradientOpacity: 1,
+    propsForBackgroundLines: { strokeDasharray: '', stroke: '#EEE' },
+    barPercentage: 0.6
   }}
-  style={styles.chart}
+  style={{ borderRadius: 10, marginVertical: 8, backgroundColor: '#FFF' }}
   fromZero
   showBarTops={false}
 />
+
 <View style={{
   marginVertical: 16,
   borderRadius: 8,
