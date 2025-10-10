@@ -30,6 +30,9 @@ export default function TabEgresosScreen() {
     //aunque el componente ya no este en la pantalla
     //y eso puede hacer que la app se ponga lenta o se caiga.
     //El onSnapshot es una funcion de firebase que recibe la referencia de la coleccion
+    //la funcion onSnapshot es una funcion que se usa para escuchar los cambios en tiempo real
+    //en una coleccion o documento de firestore
+    //recibe dos parametros, la referencia de la coleccion o documento
     //y una funcion que se ejecuta cada vez que hay un cambio en la coleccion
     //y recibe un snapshot que es un objeto que contiene los documentos de la coleccion que loco no
     //El snapshot tiene una propiedad docs que es un array de documentos
