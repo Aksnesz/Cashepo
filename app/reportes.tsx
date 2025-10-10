@@ -1,10 +1,23 @@
 import { Picker } from '@react-native-picker/picker';
 import { collection, getDocs, getFirestore } from 'firebase/firestore';
 import React, { useEffect, useState } from 'react';
-import { Dimensions, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { BarChart, PieChart } from 'react-native-chart-kit';
+import {
+  Dimensions,
+  FlatList,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View
+} from 'react-native';
+import Graficas from './graficas';
 
 const screenWidth = Math.min(Dimensions.get('window').width - 40, 500);
+
+const monthNames = [
+  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+];
 
 function getWeekOfMonth(date: Date) {
   const day = date.getDate();
@@ -16,25 +29,22 @@ function getWeekOfMonth(date: Date) {
 
 function getDistinctYears(ingresos: any[], egresos: any[]) {
   const years = new Set<number>();
-  ingresos.forEach(i => {
-    if (i.fecha) {
-      const d = new Date(i.fecha.seconds ? i.fecha.seconds * 1000 : i.fecha);
-      years.add(d.getFullYear());
-    }
-  });
-  egresos.forEach(e => {
-    if (e.fecha) {
-      const d = new Date(e.fecha.seconds ? e.fecha.seconds * 1000 : e.fecha);
+  [...ingresos, ...egresos].forEach(item => {
+    if (item.fecha) {
+      const d = new Date(item.fecha.seconds ? item.fecha.seconds * 1000 : item.fecha);
       years.add(d.getFullYear());
     }
   });
   return Array.from(years).sort((a, b) => a - b);
 }
 
-const monthNames = [
-  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+const BUTTONS = [
+  { key: 'ingreso', label: 'Ingresos', color: '#388e3c' },
+  { key: 'egreso', label: 'Egresos', color: '#d32f2f' },
+  { key: 'utilidad', label: 'Utilidad', color: '#fbc02d' },
 ];
+
+const ITEMS_PER_PAGE = 10;
 
 const ReporteScreen = () => {
   const [ingresos, setIngresos] = useState<any[]>([]);
@@ -42,12 +52,18 @@ const ReporteScreen = () => {
   const [loading, setLoading] = useState(true);
   const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth());
   const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
+  const [activeTab, setActiveTab] = useState<string>('ingreso');
+  const [usernameFilter, setUsernameFilter] = useState<string>('');
+  const [categoriaFilter, setCategoriaFilter] = useState<string>('');
+  const [page, setPage] = useState<number>(1);
 
   useEffect(() => {
     const fetchData = async () => {
       const db = getFirestore();
-      const ingresosSnap = await getDocs(collection(db, 'ingresos'));
-      const egresosSnap = await getDocs(collection(db, 'egresos'));
+      const [ingresosSnap, egresosSnap] = await Promise.all([
+        getDocs(collection(db, 'ingresos')),
+        getDocs(collection(db, 'egresos'))
+      ]);
       setIngresos(ingresosSnap.docs.map(doc => doc.data()));
       setEgresos(egresosSnap.docs.map(doc => doc.data()));
       setLoading(false);
@@ -55,41 +71,43 @@ const ReporteScreen = () => {
     fetchData();
   }, []);
 
-  // Para pickers de año
-  const availableYears = getDistinctYears(ingresos, egresos);
-  // ----------------- Transacciones Totales -----------------
-  const totalIngresos = ingresos.length;
-  const totalEgresos = egresos.length;
-  const totalTransacciones = totalIngresos + totalEgresos;
-  const porcentajeIngresos = totalTransacciones ? (totalIngresos / totalTransacciones) * 100 : 0;
-  const porcentajeEgresos = totalTransacciones ? (totalEgresos / totalTransacciones) * 100 : 0;
-  // --------------------------------------------------------
+  const allUsernames = Array.from(new Set([
+    ...ingresos.map(i => i.username).filter(Boolean),
+    ...egresos.map(e => e.username).filter(Boolean)
+  ]));
 
-  // --------- Datos agrupados por 4 semanas del mes --------
-  const ingresosPorSemana = [0, 0, 0, 0];
-  const egresosPorSemana = [0, 0, 0, 0];
+  const allCategorias = Array.from(new Set(
+    egresos.map(e => (e.categoria || '').trim()).filter(c => c !== '')
+  ));
 
-  ingresos.forEach(item => {
-    if (!item.fecha) return;
-    const fecha = new Date(item.fecha.seconds ? item.fecha.seconds * 1000 : item.fecha);
-    if (fecha.getFullYear() === selectedYear && fecha.getMonth() === selectedMonth) {
-      const semana = getWeekOfMonth(fecha);
-      ingresosPorSemana[semana] += item.monto_total || 0;
-    }
-  });
-
-  egresos.forEach(item => {
-    if (!item.fecha) return;
-    const fecha = new Date(item.fecha.seconds ? item.fecha.seconds * 1000 : item.fecha);
-    if (fecha.getFullYear() === selectedYear && fecha.getMonth() === selectedMonth) {
-      const semana = getWeekOfMonth(fecha);
-      egresosPorSemana[semana] += item.monto || 0;
-    }
-  });
-
-  const utilidadPorSemana = ingresosPorSemana.map(
-    (ing, idx) => ing - egresosPorSemana[idx]
+  const filteredIngresos = ingresos.filter(i =>
+    (!usernameFilter || i.username === usernameFilter) &&
+    (new Date(i.fecha.seconds ? i.fecha.seconds * 1000 : i.fecha).getFullYear() === selectedYear) &&
+    (new Date(i.fecha.seconds ? i.fecha.seconds * 1000 : i.fecha).getMonth() === selectedMonth)
   );
+
+  const filteredEgresos = egresos.filter(e =>
+    (!usernameFilter || e.username === usernameFilter) &&
+    (!categoriaFilter || e.categoria === categoriaFilter) &&
+    (new Date(e.fecha.seconds ? e.fecha.seconds * 1000 : e.fecha).getFullYear() === selectedYear) &&
+    (new Date(e.fecha.seconds ? e.fecha.seconds * 1000 : e.fecha).getMonth() === selectedMonth)
+  );
+
+  const ingresosPorSemana = [0, 0, 0, 0];
+  filteredIngresos.forEach(item => {
+    const fecha = new Date(item.fecha.seconds ? item.fecha.seconds * 1000 : item.fecha);
+    const semana = getWeekOfMonth(fecha);
+    ingresosPorSemana[semana] += item.monto_total || 0;
+  });
+
+  const egresosPorSemana = [0, 0, 0, 0];
+  filteredEgresos.forEach(item => {
+    const fecha = new Date(item.fecha.seconds ? item.fecha.seconds * 1000 : item.fecha);
+    const semana = getWeekOfMonth(fecha);
+    egresosPorSemana[semana] += item.monto || 0;
+  });
+
+  const utilidadPorSemana = ingresosPorSemana.map((ing, idx) => ing - egresosPorSemana[idx]);
 
   if (loading) {
     return (
@@ -99,192 +117,234 @@ const ReporteScreen = () => {
     );
   }
 
-  return (
-    <ScrollView contentContainerStyle={styles.scrollContainer}>
-      <View style={styles.chartContainer}>
-  <Text style={styles.title}>Transacciones Totales</Text>
-  <PieChart
-    data={[
-      {
-        name: 'Egresos',
-        population: totalEgresos,
-        color: '#d32f2f',
-        legendFontColor: '#d32f2f',
-        legendFontSize: 15,
-      },
-      {
-        name: 'Ingresos',
-        population: totalIngresos,
-        color: '#388e3c',
-        legendFontColor: '#388e3c',
-        legendFontSize: 15,
-      },
-    ]}
-    width={screenWidth}
-    height={190}
-    chartConfig={{
-  backgroundColor: '#FFF',
-  backgroundGradientFrom: '#FFF',
-  backgroundGradientTo: '#FFF',
-  decimalPlaces: 0,
-  color: (opacity = 1) => `rgba(25, 118, 210, ${opacity})`, // azul
-  labelColor: () => '#1976D2',
-  propsForBackgroundLines: { strokeDasharray: '', stroke: '#EEEEEE' },
-  fillShadowGradient: '#1976D2',
-  fillShadowGradientOpacity: 1,
-  barPercentage: 0.6 // Opcional: ancho de barra
-}}
+  const renderIngresoItem = ({ item }: { item: any }) => {
+    const fecha = new Date(item.fecha.seconds ? item.fecha.seconds * 1000 : item.fecha);
+    return (
+      <View style={styles.listItem}>
+        <Text style={styles.itemText}><Text style={styles.label}>Fecha:</Text> {fecha.toLocaleDateString()}</Text>
+        <Text style={styles.itemText}><Text style={styles.label}>Usuario:</Text> {item.username || 'Sin usuario'}</Text>
+        <Text style={styles.itemText}><Text style={styles.label}>Tipo:</Text> {item.tipo}</Text>
+        <Text style={styles.itemText}><Text style={styles.label}>Monto:</Text> ${item.monto_total}</Text>
+      </View>
+    );
+  };
 
-    accessor="population"
-    backgroundColor="#fff"
-    paddingLeft="16"
-    absolute
-  />
-  <Text style={styles.centerText}>
-    Egresos: {totalEgresos} ({porcentajeEgresos.toFixed(1)}%) | Ingresos: {totalIngresos} ({porcentajeIngresos.toFixed(1)}%)
-  </Text>
-</View>
-      {/* --- SELECTORES DE MES Y AÑO --- */}
+  const renderEgresoItem = ({ item }: { item: any }) => {
+    const fecha = new Date(item.fecha.seconds ? item.fecha.seconds * 1000 : item.fecha);
+    return (
+      <View style={styles.listItem}>
+        <Text style={styles.itemText}><Text style={styles.label}>Fecha:</Text> {fecha.toLocaleDateString()}</Text>
+        <Text style={styles.itemText}><Text style={styles.label}>Usuario:</Text> {item.username || 'Sin usuario'}</Text>
+        <Text style={styles.itemText}><Text style={styles.label}>Categoría:</Text> {item.categoria}</Text>
+        <Text style={styles.itemText}><Text style={styles.label}>Monto:</Text> ${item.monto}</Text>
+      </View>
+    );
+  };
+
+  const ingresosPaged = filteredIngresos.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
+  const egresosPaged = filteredEgresos.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
+
+  const totalPages = activeTab === 'ingreso'
+    ? Math.max(1, Math.ceil(filteredIngresos.length / ITEMS_PER_PAGE))
+    : Math.max(1, Math.ceil(filteredEgresos.length / ITEMS_PER_PAGE));
+
+  const handleNextPage = () => setPage(p => Math.min(totalPages, p + 1));
+  const handlePrevPage = () => setPage(p => Math.max(1, p - 1));
+
+  // Header para ambas listas
+  const ListHeaderComponent = (
+    <>
+      <View style={styles.buttonRow}>
+        {BUTTONS.map(btn => (
+          <TouchableOpacity
+            key={btn.key}
+            style={[
+              styles.mainButton,
+              { backgroundColor: btn.color, opacity: activeTab === btn.key ? 1 : 0.7 }
+            ]}
+            onPress={() => { setActiveTab(btn.key); setPage(1); }}
+          >
+            <Text style={styles.buttonText}>{btn.label}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      <View style={styles.filterContainer}>
+        <TextInput
+          placeholder="Buscar por usuario..."
+          value={usernameFilter}
+          onChangeText={setUsernameFilter}
+          style={styles.input}
+        />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 }}>
+          {allUsernames.map(user => (
+            <TouchableOpacity
+              key={user}
+              onPress={() => setUsernameFilter(user)}
+              style={[
+                styles.usernameButton,
+                { backgroundColor: usernameFilter === user ? '#1976D2' : '#EEE' }
+              ]}
+            >
+              <Text style={{
+                color: usernameFilter === user ? '#FFF' : '#1565c0',
+                fontWeight: 'bold'
+              }}>{user}</Text>
+            </TouchableOpacity>
+          ))}
+          {usernameFilter && (
+            <TouchableOpacity onPress={() => setUsernameFilter('')} style={styles.usernameButton}>
+              <Text style={{ color: '#d32f2f', fontWeight: 'bold' }}>Todos</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      </View>
+
       <View style={styles.selectorsRow}>
         <Picker
           selectedValue={selectedMonth}
-          style={{ height: 50, width: 160 }}
-          onValueChange={(itemValue) => setSelectedMonth(Number(itemValue))}
+          style={styles.picker}
+          onValueChange={v => setSelectedMonth(Number(v))}
         >
-          {monthNames.map((name, idx) => (
-            <Picker.Item label={name} value={idx} key={idx} />
-          ))}
+          {monthNames.map((m, i) => <Picker.Item key={i} label={m} value={i} />)}
         </Picker>
         <Picker
           selectedValue={selectedYear}
-          style={{ height: 50, width: 120, marginLeft: 16, marginRight: 16 }}
-          onValueChange={(itemValue) => setSelectedYear(Number(itemValue))}
+          style={[styles.picker, { width: 110 }]}
+          onValueChange={v => setSelectedYear(Number(v))}
         >
-          {availableYears.map((year, idx) => (
-            <Picker.Item label={year.toString()} value={year} key={idx} />
-          ))}
+          {getDistinctYears(ingresos, egresos).map(y => <Picker.Item key={y} label={y.toString()} value={y} />)}
         </Picker>
       </View>
-      {/* --- GRAFICA DE BARRAS POR SEMANA --- */}
-      <View style={styles.chartContainer}>
-        <Text style={styles.title}>
-          Utilidad ({monthNames[selectedMonth]} {selectedYear} por semana)
-        </Text>
-   <BarChart
-  data={{
-    labels: ['Semana 1', 'Semana 2', 'Semana 3', 'Semana 4'],
-    datasets: [
-      {
-        data: utilidadPorSemana
-      }
-    ]
-  }}
-  width={screenWidth} // from react-native
-  height={260}
-  yAxisLabel=""
-  yAxisSuffix=""
-  
-  chartConfig={{
-    backgroundColor: "#FFF",
-    backgroundGradientFrom: "#FFF",
-    backgroundGradientTo: "#FFF",
-    decimalPlaces: 0,
-    color: (opacity = 1) => `rgba(25, 118, 210, ${opacity})`,
-    labelColor: () => "#1976D2",
-    fillShadowGradient: '#1976D2',
-    fillShadowGradientOpacity: 1,
-    propsForBackgroundLines: { strokeDasharray: '', stroke: '#EEE' },
-    barPercentage: 0.6
-  }}
-  style={{ borderRadius: 10, marginVertical: 8, backgroundColor: '#FFF' }}
-  fromZero
-  showBarTops={false}
-/>
+      {activeTab === 'egreso' && (
+        <View style={styles.filterContainer}>
+          <Text style={{ fontWeight: 'bold', marginBottom: 4, color: '#d32f2f' }}>Filtrar por categoría:</Text>
+          <Picker
+            selectedValue={categoriaFilter}
+            style={{ height: 50, width: 200 }}
+            onValueChange={value => setCategoriaFilter(value)}
+          >
+            <Picker.Item label="Todas" value="" />
+            {allCategorias.map(c => (
+              <Picker.Item key={c} label={c} value={c} />
+            ))}
+          </Picker>
+        </View>
+      )}
+      <View style={{ marginVertical: 10 }} />
+      {activeTab === 'ingreso' && (
+        <Graficas tipo="ingreso" datosPorSemana={ingresosPorSemana} selectedMonth={selectedMonth} selectedYear={selectedYear} />
+      )}
+      {activeTab === 'egreso' && (
+        <Graficas tipo="egreso" datosPorSemana={egresosPorSemana} selectedMonth={selectedMonth} selectedYear={selectedYear} />
+      )}
+    </>
+  );
 
-<View style={{
-  marginVertical: 16,
-  borderRadius: 8,
-  overflow: 'hidden',
-  borderWidth: 1,
-  borderColor: '#e0e0e0',
-  maxWidth: 520,
-  alignSelf: 'center',
-  backgroundColor: '#f8f8f8',
-  width: '80%',
-}}>
-  {/* Encabezado */}
-  <View style={{ flexDirection: 'row', backgroundColor: '#eeeeee' }}>
-    <Text style={{ flex: 1, fontWeight: 'bold', padding: 8, color: '#1976D2', textAlign: 'center' }}>Semana</Text>
-    <Text style={{ flex: 1, fontWeight: 'bold', padding: 8, color: '#388e3c', textAlign: 'center' }}>Ingreso</Text>
-    <Text style={{ flex: 1, fontWeight: 'bold', padding: 8, color: '#d32f2f', textAlign: 'center' }}>Egreso</Text>
-    <Text style={{ flex: 1, fontWeight: 'bold', padding: 8, color: '#1565c0', textAlign: 'center' }}>Utilidad</Text>
-  </View>
-  {/* Filas */}
-  {[0, 1, 2, 3].map(idx => (
-    <View key={idx} style={{ flexDirection: 'row', borderTopWidth: idx ? 1 : 0, borderColor: '#e0e0e0' }}>
-      <Text style={{ flex: 1, padding: 8, textAlign: 'center' }}>Semana {idx + 1}</Text>
-      <Text style={{ flex: 1, padding: 8, textAlign: 'center', color: '#388e3c' }}>{ingresosPorSemana[idx]}</Text>
-      <Text style={{ flex: 1, padding: 8, textAlign: 'center', color: '#d32f2f' }}>{egresosPorSemana[idx]}</Text>
-      <Text style={{ flex: 1, padding: 8, textAlign: 'center', color: '#1565c0' }}>{utilidadPorSemana[idx]}</Text>
-    </View>
-  ))}
-</View>
+  if (activeTab === 'ingreso') {
+    return (
+      <FlatList
+        data={ingresosPaged}
+        renderItem={renderIngresoItem}
+        keyExtractor={(_, i) => 'ing_' + i}
+        ListHeaderComponent={ListHeaderComponent}
+        ListEmptyComponent={<Text style={styles.emptyText}>No hay ingresos.</Text>}
+        contentContainerStyle={{ paddingBottom: 60 }}
+        ListFooterComponent={() =>
+          totalPages > 1 &&
+          <View style={styles.pagination}>
+            <TouchableOpacity
+              onPress={handlePrevPage}
+              disabled={page === 1}
+              style={[styles.pageButton, page === 1 && { opacity: 0.4 }]}
+            >
+              <Text style={styles.pageButtonText}>← Anterior</Text>
+            </TouchableOpacity>
+            <Text style={styles.pageText}>{page} / {totalPages}</Text>
+            <TouchableOpacity
+              onPress={handleNextPage}
+              disabled={page === totalPages}
+              style={[styles.pageButton, page === totalPages && { opacity: 0.4 }]}
+            >
+              <Text style={styles.pageButtonText}>Siguiente →</Text>
+            </TouchableOpacity>
+          </View>
+        }
+      />
+    );
+  }
 
+  if (activeTab === 'egreso') {
+    return (
+      <FlatList
+        data={egresosPaged}
+        renderItem={renderEgresoItem}
+        keyExtractor={(_, i) => 'egr_' + i}
+        ListHeaderComponent={ListHeaderComponent}
+        ListEmptyComponent={<Text style={styles.emptyText}>No hay egresos.</Text>}
+        contentContainerStyle={{ paddingBottom: 60 }}
+        ListFooterComponent={() =>
+          totalPages > 1 &&
+          <View style={styles.pagination}>
+            <TouchableOpacity
+              onPress={handlePrevPage}
+              disabled={page === 1}
+              style={[styles.pageButton, page === 1 && { opacity: 0.4 }]}
+            >
+              <Text style={styles.pageButtonText}>← Anterior</Text>
+            </TouchableOpacity>
+            <Text style={styles.pageText}>{page} / {totalPages}</Text>
+            <TouchableOpacity
+              onPress={handleNextPage}
+              disabled={page === totalPages}
+              style={[styles.pageButton, page === totalPages && { opacity: 0.4 }]}
+            >
+              <Text style={styles.pageButtonText}>Siguiente →</Text>
+            </TouchableOpacity>
+          </View>
+        }
+      />
+    );
+  }
 
-
+  // Utilidad: usar solo View (¡no FlatList ni ScrollView!)
+  return (
+    <View style={{ flex: 1 }}>
+      <View>
+        {ListHeaderComponent}
+        <Graficas
+          tipo="utilidad"
+          ingresosPorSemana={ingresosPorSemana}
+          egresosPorSemana={egresosPorSemana}
+          utilidadPorSemana={utilidadPorSemana}
+          ingresos={filteredIngresos}
+          egresos={filteredEgresos}
+          selectedMonth={selectedMonth}
+          selectedYear={selectedYear}
+        />
       </View>
-    </ScrollView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  scrollContainer: {
-    alignItems: 'center',
-    paddingVertical: 30,
-    backgroundColor: '#fff',
-  },
-  chartContainer: {
-    width: '100%',
-    maxWidth: 520,
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 30,
-    shadowColor: '#000',
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  selectorsRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 10,
-    marginTop: -10,
-  },
-  chart: {
-    borderRadius: 10,
-    marginVertical: 8,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginBottom: 8,
-    color: '#1976D2',
-    textAlign: 'left',
-  },
-  centerText: {
-    textAlign: 'center',
-    fontSize: 16,
-    color: '#333',
-    marginTop: 4,
-  },
-  centered: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#fff',
-  },
+  buttonRow: { flexDirection: 'row', justifyContent: 'space-around', marginBottom: 16 },
+  mainButton: { flex: 1, marginHorizontal: 6, paddingVertical: 12, borderRadius: 10, alignItems: 'center' },
+  buttonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
+  filterContainer: { marginHorizontal: 20, marginBottom: 12 },
+  input: { backgroundColor: '#F7F8FA', borderRadius: 8, padding: 10, borderWidth: 1, borderColor: '#DDD' },
+  usernameButton: { borderRadius: 15, paddingHorizontal: 12, paddingVertical: 6, marginRight: 8, borderWidth: 1, borderColor: '#CCC', marginBottom: 4 },
+  selectorsRow: { flexDirection: 'row', justifyContent: 'center', marginBottom: 12 },
+  picker: { height: 50, width: 150 },
+  listItem: { marginHorizontal: 20, marginBottom: 8, backgroundColor: '#F9FAFB', borderRadius: 8, padding: 10, borderWidth: 1, borderColor: '#E0E0E0' },
+  itemText: { fontSize: 15, color: '#333' },
+  label: { color: '#1976D2', fontWeight: '600' },
+  pagination: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginVertical: 10 },
+  pageButton: { backgroundColor: '#1976D2', borderRadius: 8, padding: 8, marginHorizontal: 10 },
+  pageButtonText: { color: '#fff', fontWeight: '600' },
+  pageText: { fontSize: 16, color: '#333' },
+  emptyText: { textAlign: 'center', color: '#999', marginTop: 10 },
+  centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
 });
 
 export default ReporteScreen;
