@@ -75,6 +75,14 @@ export default function TabEgresosScreen() {
     }
   };
 
+  //Borrar categoría
+  //La funcion borrarCategoria recibe el nombre de la categoria que se quiere borrar
+  //hace una consulta a la coleccion categorias para buscar el documento que tenga el mismo nombre y tipo egreso
+  //la constante snap es el resultado de la consulta
+  //si no hay ningun documento que coincida muestra una alerta que dice que no se encontro la categoria para borrar
+  //si hay documentos que coincidan hace un deleteDoc para cada documento que coincida
+  //despues de borrar muestra una alerta que dice que se borro correctamente
+  //si hay un error muestra una alerta con el error
   const borrarCategoria = async (nombre: string) => {
     // Confirmación antes de borrar. onPress no debe ser async directamente.
     const doDelete = async () => {
@@ -143,7 +151,6 @@ export default function TabEgresosScreen() {
         style={styles.input}
       />
 
-      {/* Categoría */}
       <ThemedText style={styles.label}>Categoría del egreso</ThemedText>
       <ThemedPicker
         items={categoriasItems}
@@ -152,12 +159,10 @@ export default function TabEgresosScreen() {
         placeholder="Selecciona una categoría"
       />
 
-      {/* Botón para editar categorías (abre modal) */}
       <TouchableOpacity style={styles.secondaryButton} onPress={() => setModalVisible(true)}>
         <ThemedText style={styles.secondaryButtonText}>Edición de categorías</ThemedText>
       </TouchableOpacity>
 
-      {/* Modal para crear / borrar categorías */}
       <Modal
         visible={modalVisible}
         animationType="slide"
