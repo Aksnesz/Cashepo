@@ -217,5 +217,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     marginBottom: 6,
     paddingLeft: 44,
+    borderWidth: 1,
+    borderColor: '#000',
   },
 });

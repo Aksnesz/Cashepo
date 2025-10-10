@@ -1,11 +1,34 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import React from 'react';
-import { Alert, Platform, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { signOutUser } from '../firebase/authHelpers';
+import { getAuth, onAuthStateChanged } from 'firebase/auth';
+import IngresosScreen from './ingresos';
+import EgresosScreen from './egresos';
+
+const ReportesPlaceholder = () => (
+  <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+    <Text>Proximamente...</Text>
+  </View>
+);
 
 export default function Dashboard() {
   const router = useRouter();
+  const [userName, setUserName] = useState('');
+  const [selectedComponent, setSelectedComponent] = useState<React.ComponentType | null>(null);
+
+  useEffect(() => {
+    const auth = getAuth();
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      if (user) {
+        setUserName(user.displayName || user.email || 'Usuario');
+      }
+    });
+
+    return () => unsubscribe();
+  }, []);
+
   const handleSignOut = async () => {
     const res = await signOutUser();
     if (!res.ok) {
@@ -14,35 +37,42 @@ export default function Dashboard() {
     }
     router.replace('/');
   };
-  const { width } = useWindowDimensions();
-  const isNarrow = width < 380;
+
+  const renderContent = () => {
+    if (selectedComponent) {
+      const Component = selectedComponent;
+      return <Component />;
+    }
+    return <Text style={styles.contentText}>Seleccione una opción del menú</Text>;
+  };
+
   return (
     <View style={styles.container}>
-      <View style={styles.headerRow}>
-        <View style={styles.headerLeft} />
-        <Text style={styles.title}>Dashboard</Text>
-        <View style={[styles.headerRight, isNarrow ? styles.headerRightColumn : undefined]}>
-          {Platform.OS !== 'web' ? (
-            <TouchableOpacity style={[styles.iconButton, styles.logoutIconButton]} onPress={handleSignOut} accessibilityLabel="Cerrar sesión">
-              <Ionicons name="log-out-outline" size={20} color="#fff" />
-            </TouchableOpacity>
-          ) : (
-            <TouchableOpacity style={styles.headerLogoutButton} onPress={handleSignOut}>
-              <Text style={styles.headerButtonText}>Cerrar sesión</Text>
-            </TouchableOpacity>
-          )}
+      <View style={styles.sideMenu}>
+        <View style={styles.userInfoContainer}>
+          <Ionicons name="person-circle-outline" size={40} color="#fff" />
+          {userName ? <Text style={styles.userName}>{userName}</Text> : null}
         </View>
+        <TouchableOpacity style={styles.menuItem} onPress={() => setSelectedComponent(() => IngresosScreen)}>
+          <Ionicons name="arrow-down-circle-outline" size={24} color="#fff" />
+          <Text style={styles.menuItemText}>Registrar ingreso</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.menuItem} onPress={() => setSelectedComponent(() => EgresosScreen)}>
+          <Ionicons name="arrow-up-circle-outline" size={24} color="#fff" />
+          <Text style={styles.menuItemText}>Registrar egreso</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.menuItem} onPress={() => setSelectedComponent(() => ReportesPlaceholder)}>
+          <Ionicons name="document-text-outline" size={24} color="#fff" />
+          <Text style={styles.menuItemText}>Reportes</Text>
+        </TouchableOpacity>
+        <View style={{ flex: 1 }} />
+        <TouchableOpacity style={styles.logoutButton} onPress={handleSignOut}>
+          <Ionicons name="log-out-outline" size={24} color="#fff" />
+          <Text style={styles.logoutButtonText}>Cerrar sesión</Text>
+        </TouchableOpacity>
       </View>
-      <View style={styles.buttonsContainer}>
-        <TouchableOpacity style={[styles.button, styles.ingreso]} onPress={() => {}}>
-          <Text style={styles.buttonText}>Registrar ingreso</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={[styles.button, styles.egreso]} onPress={() => {}}>
-          <Text style={styles.buttonText}>Registrar egreso</Text>
-        </TouchableOpacity>
-            <TouchableOpacity style={[styles.button, styles.reporte]} onPress={() => {}}>
-          <Text style={styles.buttonText}>Reportes</Text>
-        </TouchableOpacity>
+      <View style={styles.contentArea}>
+        {renderContent()}
       </View>
     </View>
   );
@@ -51,77 +81,56 @@ export default function Dashboard() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    padding: 20,
-    justifyContent: 'center',
+    flexDirection: 'row',
     backgroundColor: '#fff',
   },
-  title: {
-    fontSize: 28,
-    fontFamily: 'Lato_700Bold',
-    textAlign: 'center',
-    marginBottom: 0,
-  },
-  buttonsContainer: {
-    gap: 16,
-  },
-  button: {
-    paddingVertical: 24,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ingreso: {
-    backgroundColor: '#4CAF50',
-  },
-  egreso: {
-    backgroundColor: '#F44336',
-  },
-  reporte: {
+  sideMenu: {
+    width: 250,
     backgroundColor: '#1976D2',
+    padding: 20,
+    paddingTop: 50,
   },
-  buttonText: {
-    color: '#ffffff',
-    fontSize: 18,
-    fontFamily: 'OpenSans_600SemiBold',
-  },
-  headerRow: {
-    width: '100%',
+  userInfoContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 12,
+    marginBottom: 30,
   },
-  headerLeft: { width: 80 },
-  headerRight: { flexDirection: 'row', gap: 8 },
-  headerButton: {
-    backgroundColor: '#1976D2',
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-  },
-  headerLogoutButton: {
-    backgroundColor: '#D32F2F',
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-  },
-  headerRightColumn: {
-    flexDirection: 'column',
-    gap: 8,
-  },
-  headerButtonText: {
+  userName: {
     color: '#fff',
+    fontSize: 18,
     fontFamily: 'OpenSans_600SemiBold',
+    marginLeft: 10,
   },
-  iconButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 8,
+  menuItem: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#1976D2',
+    paddingVertical: 15,
   },
-  logoutIconButton: {
-    backgroundColor: '#D32F2F',
+  menuItemText: {
+    color: '#fff',
+    fontSize: 16,
+    fontFamily: 'OpenSans_400Regular',
+    marginLeft: 15,
+  },
+  contentArea: {
+    flex: 1,
+    padding: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  contentText: {
+    fontSize: 18,
+    color: '#888',
+  },
+  logoutButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 15,
+  },
+  logoutButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontFamily: 'OpenSans_400Regular',
+    marginLeft: 15,
   },
 });
