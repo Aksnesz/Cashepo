@@ -9,7 +9,7 @@ import { useResponsive } from '../hooks/useResponsive';
 import EgresosScreen from './egresos';
 import IngresosScreen from './ingresos';
 import ReporteScreen from './reportes';
-
+import UsuariosScreen from './usuarios';
 
 
 const NuevoLacayoPlaceholder = () => (
@@ -86,7 +86,7 @@ export default function Dashboard() {
               <Ionicons name="document-text-outline" size={24} color="#fff" />
               <ThemedText style={styles.menuItemText}>Reportes</ThemedText>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.menuItem} onPress={() => handleMenuItemPress(NuevoLacayoPlaceholder)}>
+            <TouchableOpacity style={styles.menuItem} onPress={() => handleMenuItemPress(UsuariosScreen)}>
               <Ionicons name="person-add-outline" size={24} color="#fff" />
               <ThemedText style={styles.menuItemText}>Nuevo lacayo</ThemedText>
             </TouchableOpacity>
