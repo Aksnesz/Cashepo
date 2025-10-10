@@ -1,19 +1,16 @@
+import { ThemedText } from '@/components/themed-text';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import React, { useEffect, useState } from 'react';
-import { Alert, StyleSheet, TouchableOpacity, View, Modal, Pressable } from 'react-native';
-import { signOutUser } from '../firebase/authHelpers';
 import { getAuth, onAuthStateChanged } from 'firebase/auth';
-import IngresosScreen from './ingresos';
-import EgresosScreen from './egresos';
+import React, { useEffect, useState } from 'react';
+import { Alert, Modal, Pressable, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { signOutUser } from '../firebase/authHelpers';
 import { useResponsive } from '../hooks/useResponsive';
-import { ThemedText } from '@/components/themed-text';
+import EgresosScreen from './egresos';
+import IngresosScreen from './ingresos';
+import ReporteScreen from './reportes';
 
-const ReportesPlaceholder = () => (
-  <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-    <ThemedText>Proximamente...</ThemedText>
-  </View>
-);
+
 
 const NuevoLacayoPlaceholder = () => (
   <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
@@ -85,7 +82,7 @@ export default function Dashboard() {
               <Ionicons name="arrow-up-circle-outline" size={24} color="#fff" />
               <ThemedText style={styles.menuItemText}>Registrar egreso</ThemedText>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.menuItem} onPress={() => handleMenuItemPress(ReportesPlaceholder)}>
+            <TouchableOpacity style={styles.menuItem} onPress={() => handleMenuItemPress(ReporteScreen)}>
               <Ionicons name="document-text-outline" size={24} color="#fff" />
               <ThemedText style={styles.menuItemText}>Reportes</ThemedText>
             </TouchableOpacity>
