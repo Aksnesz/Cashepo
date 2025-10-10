@@ -37,20 +37,24 @@ const styles = StyleSheet.create({
   default: {
     fontSize: 16,
     lineHeight: 24,
+    // body text uses Open Sans regular
+    fontFamily: 'OpenSans_400Regular',
   },
   defaultSemiBold: {
     fontSize: 16,
     lineHeight: 24,
-    fontWeight: '600',
+    // prefer Open Sans semi-bold if available
+    fontFamily: 'OpenSans_600SemiBold',
   },
   title: {
     fontSize: 32,
-    fontWeight: 'bold',
+    // headers use Lato bold
+    fontFamily: 'Lato_700Bold',
     lineHeight: 32,
   },
   subtitle: {
     fontSize: 20,
-    fontWeight: 'bold',
+    fontFamily: 'Lato_700Bold',
   },
   link: {
     lineHeight: 30,

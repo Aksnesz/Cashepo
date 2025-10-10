@@ -1,13 +1,13 @@
-import React, { useEffect, useState } from "react";
-import { View, TextInput, Button, Text, FlatList, Alert } from "react-native";
+import { ThemedTextInput } from '@/components/ui/themed-text-input';
+import { db } from "@/firebase/firebaseConfig";
 import { Picker } from "@react-native-picker/picker";
 import {
-  collection,
-  addDoc,
-  getDocs,
-  onSnapshot,
+    addDoc,
+    collection,
+    onSnapshot,
 } from "firebase/firestore";
-import { db } from "@/firebase/firebaseConfig";
+import React, { useEffect, useState } from "react";
+import { Alert, Button, Text, View } from "react-native";
 
 //la funcion se llama igual a la de ingresos pq nomas la copie jeje
 export default function TabEgresosScreen() {
@@ -45,7 +45,7 @@ export default function TabEgresosScreen() {
     });
 
     return () => unsubscribe();
-  }, []); // El array vacio es para que se ejecute solo una vez cuando se monte el componente y no cada vez que se renderice 
+  }, [categoriasRef]); // categoriasRef está definida en el componente, la incluimos como dependencia
 
   //Agregar nueva categoría
   //!nuevaCategoria.trim() esto es para validar que la categoría no esté vacía y el trim es para quitar los espacios en blanco al inicio y al final
@@ -90,12 +90,12 @@ export default function TabEgresosScreen() {
 
   return (
     <View style={{ flex: 1, padding: 20 }}>
-      <Text style={{ fontSize: 18, fontWeight: "bold", marginBottom: 10 }}>
+      <Text style={{ fontSize: 18, fontFamily: 'Lato_700Bold', marginBottom: 10 }}>
         Registrar nuevo egreso
       </Text>
 
       {/* Monto */}
-      <TextInput
+      <ThemedTextInput
         placeholder="Monto del egreso"
         keyboardType="numeric"
         value={monto}
@@ -122,7 +122,7 @@ export default function TabEgresosScreen() {
 
       {/* Agregar nueva categoría */}
       <Text style={{ marginBottom: 5 }}>Agregar nueva categoría</Text>
-      <TextInput
+      <ThemedTextInput
         placeholder="Ej: Mantenimiento, Gasolina, etc."
         value={nuevaCategoria}
         onChangeText={setNuevaCategoria}
@@ -131,7 +131,7 @@ export default function TabEgresosScreen() {
       <Button title="Agregar categoría" onPress={agregarCategoria} />
 
       {/* Descripción */}
-      <TextInput
+      <ThemedTextInput
         placeholder="Descripción (opcional)"
         value={descripcion}
         onChangeText={setDescripcion}

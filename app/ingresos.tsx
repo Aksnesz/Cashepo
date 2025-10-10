@@ -1,8 +1,9 @@
-import React, { useState } from "react";
-import { View, TextInput, Button, Text } from "react-native";
-import { Picker } from "@react-native-picker/picker";
-import { collection, addDoc } from "firebase/firestore";
+import { ThemedTextInput } from '@/components/ui/themed-text-input';
 import { db } from "@/firebase/firebaseConfig";
+import { Picker } from "@react-native-picker/picker";
+import { addDoc, collection } from "firebase/firestore";
+import React, { useState } from "react";
+import { Button, Text, View } from "react-native";
 
 // el nombre de la funcion lo copie de un tab que estaba ya en el proyecto cuando lo creas.
 export default function TabTwoScreen() {
@@ -33,11 +34,11 @@ export default function TabTwoScreen() {
 
   return (
     <View style={{ flex: 1, padding: 20 }}>
-      <Text style={{ fontSize: 18, fontWeight: "bold", marginBottom: 10 }}>
+      <Text style={{ fontSize: 18, fontFamily: 'Lato_700Bold', marginBottom: 10 }}>
         Agregar nuevo ingreso
       </Text>
 
-      <TextInput
+      <ThemedTextInput
         placeholder="Monto total"
         keyboardType="numeric"
         value={monto}
@@ -60,7 +61,7 @@ export default function TabTwoScreen() {
         <Picker.Item label="Tarjeta de credito/debito" value="tcd" />
       </Picker>
 
-      <TextInput
+      <ThemedTextInput
         placeholder="Descripción (opcional)"
         value={descripcion}
         onChangeText={setDescripcion}

@@ -66,7 +66,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 28,
-    fontWeight: '600',
+    fontFamily: 'Lato_700Bold',
     textAlign: 'center',
     marginBottom: 0,
   },
@@ -91,7 +91,7 @@ const styles = StyleSheet.create({
   buttonText: {
     color: '#ffffff',
     fontSize: 18,
-    fontWeight: '600',
+    fontFamily: 'OpenSans_600SemiBold',
   },
   headerRow: {
     width: '100%',
@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
   },
   headerButtonText: {
     color: '#fff',
-    fontWeight: '600',
+    fontFamily: 'OpenSans_600SemiBold',
   },
   iconButton: {
     width: 40,
