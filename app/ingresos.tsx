@@ -9,21 +9,16 @@ import React, { useRef, useState } from "react";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { useResponsive } from '../hooks/useResponsive';
 
-// el nombre de la funcion lo copie de un tab que estaba ya en el proyecto cuando lo creas.
 export default function TabTwoScreen() {
   const [monto, setMonto] = useState("");
   const [tipo, setTipo] = useState("");
   const [descripcion, setDescripcion] = useState("");
   const [loading, setLoading] = useState(false);
-  const { isSmallScreen } = useResponsive();
+  const { isMobile } = useResponsive();
   const toastRef = useRef<ToastHandle | null>(null);
 
-// le estoy diciendo que la coleccion se llama ingresos por si no existe se hace la coleccion ingresos y si si existe lo mete en la coleccion ingresos y asi 
   const ingresosRef = collection(db, "ingresos");
 
-// funcion para agregar ingresos, lo que hace es que si no hay monto o tipo no hace nada
-// si hay monto y tipo hace un addDoc que es agregar un documento a la coleccion ingresos
-//despues de agregar el documento limpia los campos y muestra una alerta que dice que se guardo correctamente
   const agregarIngreso = async () => {
     if (!monto || !tipo) {
       toastRef.current?.show('Completa al menos monto y tipo', 'error');
@@ -37,19 +32,14 @@ export default function TabTwoScreen() {
 
     try {
       setLoading(true);
-      
-      // Obtener el usuario actual desde AsyncStorage
+
       const currentUser = await getCurrentUser();
       let username = 'Anónimo';
       let userId = 'anonymous';
-      
+
       if (currentUser) {
-        // Priorizar diferentes campos de nombre
         username = currentUser.username || currentUser.user || currentUser.email || `Usuario_${currentUser.id}`;
         userId = currentUser.id;
-        console.debug('Usuario logueado:', { id: userId, username });
-      } else {
-        console.warn('No hay usuario logueado, guardando como anónimo');
       }
 
       await addDoc(ingresosRef, {
@@ -58,10 +48,10 @@ export default function TabTwoScreen() {
         tipo,
         descripcion,
         username,
-        userId, // ID del usuario para futuras consultas
-        createdBy: userId, // Campo adicional para identificar quién creó el registro
+        userId,
+        createdBy: userId,
       });
-      
+
       setMonto("");
       setTipo("");
       setDescripcion("");
@@ -74,7 +64,7 @@ export default function TabTwoScreen() {
     }
   };
 
-  const styles = getStyles(isSmallScreen);
+  const styles = getStyles(isMobile);
 
   const tiposDeIngreso = [
     { label: "Efectivo", value: "efectivo" },
@@ -84,7 +74,7 @@ export default function TabTwoScreen() {
   return (
     <View style={styles.container}>
       <ThemedText type="title" style={styles.title}>
-        Agregar nuevo ingreso
+        Agregar Nuevo Ingreso
       </ThemedText>
 
       <ThemedTextInput
@@ -118,7 +108,7 @@ export default function TabTwoScreen() {
   );
 }
 
-const getStyles = (isSmallScreen: boolean) => StyleSheet.create({
+const getStyles = (isMobile: boolean) => StyleSheet.create({
   container: {
     padding: 20,
     width: '100%',
@@ -126,21 +116,21 @@ const getStyles = (isSmallScreen: boolean) => StyleSheet.create({
     alignSelf: 'center',
   },
   title: {
-    fontSize: isSmallScreen ? 20 : 24,
+    fontSize: isMobile ? 20 : 24,
     marginBottom: 20,
     textAlign: 'center',
   },
   input: {
     marginBottom: 15,
-    padding: isSmallScreen ? 12 : 15,
-    fontSize: isSmallScreen ? 14 : 16,
+    padding: isMobile ? 12 : 15,
+    fontSize: isMobile ? 14 : 16,
     borderWidth: 1,
     borderColor: '#ccc',
     borderRadius: 25,
   },
   label: {
     marginBottom: 10,
-    fontSize: isSmallScreen ? 14 : 16,
+    fontSize: isMobile ? 14 : 16,
     color: '#333',
   },
   button: {

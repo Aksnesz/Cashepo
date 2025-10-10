@@ -4,9 +4,9 @@ import { useEffect, useState } from 'react';
 interface Responsive { 
   width: number;
   height: number;
-  isSmallScreen: boolean;
-  isMediumScreen: boolean;
-  isLargeScreen: boolean;
+  isMobile: boolean;
+  isTablet: boolean;
+  isDesktop: boolean;
 }
 
 export const useResponsive = (): Responsive => {
@@ -31,9 +31,9 @@ export const useResponsive = (): Responsive => {
 
   const { width, height } = dimensions;
 
-  const isSmallScreen = width < 375;
-  const isMediumScreen = width >= 375 && width < 425;
-  const isLargeScreen = width >= 425;
+  const isMobile = width < 768;
+  const isTablet = width >= 768 && width < 1024;
+  const isDesktop = width >= 1024;
 
-  return { width, height, isSmallScreen, isMediumScreen, isLargeScreen };
+  return { width, height, isMobile, isTablet, isDesktop };
 };

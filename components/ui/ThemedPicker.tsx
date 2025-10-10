@@ -1,4 +1,3 @@
-
 import React, { useState, useRef } from 'react';
 import {
   View,
@@ -33,8 +32,8 @@ export function ThemedPicker({
   style,
 }: ThemedPickerProps) {
   const [modalVisible, setModalVisible] = useState(false);
-  const { isSmallScreen } = useResponsive();
-  const styles = getStyles(isSmallScreen);
+  const { isMobile } = useResponsive();
+  const styles = getStyles(isMobile);
   const pickerRef = useRef<TouchableOpacity>(null);
   const [pickerLayout, setPickerLayout] = useState<{ top: number, left: number, width: number } | null>(null);
 
@@ -94,7 +93,7 @@ export function ThemedPicker({
   );
 }
 
-const getStyles = (isSmallScreen: boolean) =>
+const getStyles = (isMobile: boolean) =>
   StyleSheet.create({
     pickerButton: {
       flexDirection: 'row',
@@ -103,7 +102,7 @@ const getStyles = (isSmallScreen: boolean) =>
       borderWidth: 1,
       borderColor: '#ccc',
       borderRadius: 25,
-      paddingVertical: isSmallScreen ? 12 : 15,
+      paddingVertical: isMobile ? 12 : 15,
       paddingHorizontal: 15,
       marginBottom: 15,
       backgroundColor: '#fff',

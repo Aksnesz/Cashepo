@@ -11,8 +11,8 @@ import { useResponsive } from '../../hooks/useResponsive';
 export function Collapsible({ children, title }: PropsWithChildren & { title: string }) {
   const [isOpen, setIsOpen] = useState(false);
   const theme = useColorScheme() ?? 'light';
-  const { isSmallScreen } = useResponsive();
-  const styles = getStyles(isSmallScreen);
+  const { isMobile } = useResponsive();
+  const styles = getStyles(isMobile);
 
   return (
     <ThemedView>
@@ -35,14 +35,14 @@ export function Collapsible({ children, title }: PropsWithChildren & { title: st
   );
 }
 
-const getStyles = (isSmallScreen: boolean) => StyleSheet.create({
+const getStyles = (isMobile: boolean) => StyleSheet.create({
   heading: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: isSmallScreen ? 4 : 6,
+    gap: isMobile ? 4 : 6,
   },
   content: {
-    marginTop: isSmallScreen ? 4 : 6,
-    marginLeft: isSmallScreen ? 20 : 24,
+    marginTop: isMobile ? 4 : 6,
+    marginLeft: isMobile ? 20 : 24,
   },
 });

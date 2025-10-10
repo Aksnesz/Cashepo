@@ -8,7 +8,7 @@ export type ThemedTextInputProps = TextInputProps & {
 
 export function ThemedTextInput({ style, placeholder, onFocus, onBlur, ...rest }: ThemedTextInputProps) {
   const [focused, setFocused] = useState(false);
-  const { isSmallScreen } = useResponsive();
+  const { isMobile } = useResponsive();
 
   const handleFocus: ThemedTextInputProps['onFocus'] = (e) => {
     setFocused(true);
@@ -20,12 +20,13 @@ export function ThemedTextInput({ style, placeholder, onFocus, onBlur, ...rest }
     if (onBlur) onBlur(e as any);
   };
 
-  const styles = getStyles(isSmallScreen);
+  const styles = getStyles(isMobile);
 
   return (
     <TextInput
       {...rest}
       placeholder={!focused ? placeholder : undefined}
+      placeholderTextColor="#9E9E9E"
       onFocus={handleFocus}
       onBlur={handleBlur}
       style={[styles.input, focused ? styles.inputFocused : undefined, style]}
@@ -33,13 +34,13 @@ export function ThemedTextInput({ style, placeholder, onFocus, onBlur, ...rest }
   );
 }
 
-const getStyles = (isSmallScreen: boolean) => StyleSheet.create({
+const getStyles = (isMobile: boolean) => StyleSheet.create({
   input: {
     borderWidth: 1,
     borderColor: '#000',
-    paddingVertical: isSmallScreen ? 6 : 8,
-    paddingHorizontal: isSmallScreen ? 10 : 12,
-    borderRadius: isSmallScreen ? 20 : 26,
+    paddingVertical: isMobile ? 10 : 12,
+    paddingHorizontal: isMobile ? 12 : 15,
+    borderRadius: isMobile ? 20 : 25,
     marginBottom: 12,
   },
   inputFocused: {

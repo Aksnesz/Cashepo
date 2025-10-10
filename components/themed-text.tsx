@@ -17,8 +17,8 @@ export function ThemedText({
   ...rest
 }: ThemedTextProps) {
   const color = useThemeColor({ light: lightColor, dark: darkColor }, 'text');
-  const { isSmallScreen } = useResponsive();
-  const styles = getStyles(isSmallScreen);
+  const { isMobile } = useResponsive();
+  const styles = getStyles(isMobile);
 
   return (
     <Text
@@ -36,32 +36,32 @@ export function ThemedText({
   );
 }
 
-const getStyles = (isSmallScreen: boolean) => StyleSheet.create({
+const getStyles = (isMobile: boolean) => StyleSheet.create({
   default: {
-    fontSize: isSmallScreen ? 14 : 16,
-    lineHeight: isSmallScreen ? 20 : 24,
+    fontSize: isMobile ? 14 : 16,
+    lineHeight: isMobile ? 20 : 24,
     // body text uses Open Sans regular
     fontFamily: 'OpenSans_400Regular',
   },
   defaultSemiBold: {
-    fontSize: isSmallScreen ? 14 : 16,
-    lineHeight: isSmallScreen ? 20 : 24,
+    fontSize: isMobile ? 14 : 16,
+    lineHeight: isMobile ? 20 : 24,
     // prefer Open Sans semi-bold if available
     fontFamily: 'OpenSans_600SemiBold',
   },
   title: {
-    fontSize: isSmallScreen ? 28 : 32,
+    fontSize: isMobile ? 28 : 32,
     // headers use Lato bold
     fontFamily: 'Lato_700Bold',
-    lineHeight: isSmallScreen ? 28 : 32,
+    lineHeight: isMobile ? 28 : 32,
   },
   subtitle: {
-    fontSize: isSmallScreen ? 18 : 20,
+    fontSize: isMobile ? 18 : 20,
     fontFamily: 'Lato_700Bold',
   },
   link: {
-    lineHeight: isSmallScreen ? 26 : 30,
-    fontSize: isSmallScreen ? 14 : 16,
+    lineHeight: isMobile ? 26 : 30,
+    fontSize: isMobile ? 14 : 16,
     color: '#0a7ea4',
   },
 });

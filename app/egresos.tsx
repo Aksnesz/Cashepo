@@ -16,7 +16,6 @@ import React, { useEffect, useState } from "react";
 import { Alert, FlatList, Modal, Pressable, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useResponsive } from '../hooks/useResponsive';
 
-//la funcion se llama igual a la de ingresos pq nomas la copie jeje
 export default function TabEgresosScreen() {
   const [monto, setMonto] = useState("");
   const [categoria, setCategoria] = useState("");
@@ -24,49 +23,27 @@ export default function TabEgresosScreen() {
   const [categorias, setCategorias] = useState<string[]>([]);
   const [nuevaCategoria, setNuevaCategoria] = useState("");
   const [modalVisible, setModalVisible] = useState(false);
-  const { isSmallScreen } = useResponsive();
+  const { isMobile } = useResponsive();
 
-// tenemos 2 colecciones una para egresos y otra para categorias, porque el usuario puede crear varias categorias
   const egresosRef = collection(db, "egresos");
   const categoriasRef = collection(db, "categorias");
 
-// se usa el useEffect para que cuando se monte el componente haga una suscripcion a la coleccion categorias
-// y cada vez que haya un cambio en la coleccion categorias se actualice el estado de categorias
-    //El una suscripcion es para escuchar los cambios en tiempo real cuando el componente este en la pantalla
-    //Y se actualice la lista de categorias automaticamente
-    //El unsubscribe es para limpiar la suscripcion cuando el componente se desmonte
-    //y asi evitar fugas de memoria, las fugas de memoria son cuando se siguen consumiendo recursos
-    //aunque el componente ya no este en la pantalla
-    //y eso puede hacer que la app se ponga lenta o se caiga.
-    //El onSnapshot es una funcion de firebase que recibe la referencia de la coleccion
-    //la funcion onSnapshot es una funcion que se usa para escuchar los cambios en tiempo real
-    //en una coleccion o documento de firestore
-    //recibe dos parametros, la referencia de la coleccion o documento
-    //y una funcion que se ejecuta cada vez que hay un cambio en la coleccion
-    //y recibe un snapshot que es un objeto que contiene los documentos de la coleccion que loco no
-    //El snapshot tiene una propiedad docs que es un array de documentos
   useEffect(() => {
     const unsubscribe = onSnapshot(categoriasRef, (snapshot) => {
       const lista = snapshot.docs
-        .map((doc) => doc.data().nombre) // accedemos al campo nombre del documento
-        .filter((n) => n); // filtra vacíos
-      setCategorias(lista); //y despues tenemos la lista esta que se vuelve el estado categorias
+        .map((doc) => doc.data().nombre)
+        .filter((n) => n);
+      setCategorias(lista);
     });
 
     return () => unsubscribe();
   }, [categoriasRef]);
 
-  //Agregar nueva categoría
-  //!nuevaCategoria.trim() esto es para validar que la categoría no esté vacía y el trim es para quitar los espacios en blanco al inicio y al final
-  //si la categoria esta vacia muestra una alerta
-  //si no esta vacia hace un addDoc que es para agregar un documento a la coleccion categorias
-  //despues de agregar el documento limpia el campo y muestra una alerta que dice que se agrego correctamente
-  //si hay un error muestra una alerta con el error
   const agregarCategoria = async () => {
     if (!nuevaCategoria.trim()) return Alert.alert("Error", "Escribe un nombre válido"); 
     try {
       await addDoc(categoriasRef, {
-        nombre: nuevaCategoria.trim(), // esto se pone para que no haya espacios en blanco al inicio y al final
+        nombre: nuevaCategoria.trim(),
         tipo: "egreso",
       });
       setNuevaCategoria("");
@@ -76,16 +53,7 @@ export default function TabEgresosScreen() {
     }
   };
 
-  //Borrar categoría
-  //La funcion borrarCategoria recibe el nombre de la categoria que se quiere borrar
-  //hace una consulta a la coleccion categorias para buscar el documento que tenga el mismo nombre y tipo egreso
-  //la constante snap es el resultado de la consulta
-  //si no hay ningun documento que coincida muestra una alerta que dice que no se encontro la categoria para borrar
-  //si hay documentos que coincidan hace un deleteDoc para cada documento que coincida
-  //despues de borrar muestra una alerta que dice que se borro correctamente
-  //si hay un error muestra una alerta con el error
   const borrarCategoria = async (nombre: string) => {
-    // Confirmación antes de borrar. onPress no debe ser async directamente.
     const doDelete = async () => {
       try {
         const q = query(categoriasRef, where('nombre', '==', nombre), where('tipo', '==', 'egreso'));
@@ -112,23 +80,17 @@ export default function TabEgresosScreen() {
     );
   };
 
-  //Agregar nuevo egreso
   const agregarEgreso = async () => {
     if (!monto || !categoria) return Alert.alert("Error", "Completa monto y categoría");
     
     try {
-      // Obtener el usuario actual desde AsyncStorage
       const currentUser = await getCurrentUser();
       let username = 'Anónimo';
       let userId = 'anonymous';
       
       if (currentUser) {
-        // Priorizar diferentes campos de nombre
         username = currentUser.username || currentUser.user || currentUser.email || `Usuario_${currentUser.id}`;
         userId = currentUser.id;
-        console.debug('Usuario logueado:', { id: userId, username });
-      } else {
-        console.warn('No hay usuario logueado, guardando como anónimo');
       }
 
       await addDoc(egresosRef, {
@@ -137,8 +99,8 @@ export default function TabEgresosScreen() {
         categoria,
         descripcion,
         username,
-        userId, // ID del usuario para futuras consultas
-        createdBy: userId, // Campo adicional para identificar quién creó el registro
+        userId,
+        createdBy: userId,
       });
       
       setMonto("");
@@ -151,17 +113,16 @@ export default function TabEgresosScreen() {
     }
   };
 
-  const styles = getStyles(isSmallScreen);
+  const styles = getStyles(isMobile);
 
   const categoriasItems = categorias.map(cat => ({ label: cat, value: cat }));
 
   return (
     <View style={styles.container}>
       <ThemedText type="title" style={styles.title}>
-        Registrar nuevo egreso
+        Registrar Nuevo Egreso
       </ThemedText>
 
-      {/* Monto */}
       <ThemedTextInput
         placeholder="Monto del egreso"
         keyboardType="numeric"
@@ -225,7 +186,6 @@ export default function TabEgresosScreen() {
         </View>
       </Modal>
 
-      {/* Descripción */}
       <ThemedTextInput
         placeholder="Descripción (opcional)"
         value={descripcion}
@@ -233,7 +193,6 @@ export default function TabEgresosScreen() {
         style={[styles.input, {marginTop: 15}] }
       />
 
-      {/* Botón guardar */}
       <TouchableOpacity style={styles.button} onPress={agregarEgreso}>
         <ThemedText style={styles.buttonText}>Guardar egreso</ThemedText>
       </TouchableOpacity>
@@ -241,7 +200,7 @@ export default function TabEgresosScreen() {
   );
 }
 
-const getStyles = (isSmallScreen: boolean) => StyleSheet.create({
+const getStyles = (isMobile: boolean) => StyleSheet.create({
   container: {
     padding: 20,
     width: '100%',
@@ -249,21 +208,21 @@ const getStyles = (isSmallScreen: boolean) => StyleSheet.create({
     alignSelf: 'center',
   },
   title: {
-    fontSize: isSmallScreen ? 20 : 24,
+    fontSize: isMobile ? 20 : 24,
     marginBottom: 20,
     textAlign: 'center',
   },
   input: {
     marginBottom: 15,
-    padding: isSmallScreen ? 12 : 15,
-    fontSize: isSmallScreen ? 14 : 16,
+    padding: isMobile ? 12 : 15,
+    fontSize: isMobile ? 14 : 16,
     borderWidth: 1,
     borderColor: '#ccc',
     borderRadius: 25,
   },
   label: {
     marginBottom: 10,
-    fontSize: isSmallScreen ? 14 : 16,
+    fontSize: isMobile ? 14 : 16,
     color: '#333',
   },
   button: {

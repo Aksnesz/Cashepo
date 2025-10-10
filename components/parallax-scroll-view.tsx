@@ -28,9 +28,9 @@ export default function ParallaxScrollView({
   const colorScheme = useColorScheme() ?? 'light';
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   const scrollOffset = useScrollOffset(scrollRef);
-  const { isSmallScreen } = useResponsive();
+  const { isMobile } = useResponsive();
 
-  const headerHeight = isSmallScreen ? 200 : HEADER_HEIGHT;
+  const headerHeight = isMobile ? 200 : HEADER_HEIGHT;
 
   const headerAnimatedStyle = useAnimatedStyle(() => {
     return {
@@ -49,7 +49,7 @@ export default function ParallaxScrollView({
     };
   });
 
-  const styles = getStyles(isSmallScreen, headerHeight);
+  const styles = getStyles(isMobile, headerHeight);
 
   return (
     <Animated.ScrollView
@@ -69,7 +69,7 @@ export default function ParallaxScrollView({
   );
 }
 
-const getStyles = (isSmallScreen: boolean, headerHeight: number) => StyleSheet.create({
+const getStyles = (isMobile: boolean, headerHeight: number) => StyleSheet.create({
   container: {
     flex: 1,
   },
@@ -79,7 +79,7 @@ const getStyles = (isSmallScreen: boolean, headerHeight: number) => StyleSheet.c
   },
   content: {
     flex: 1,
-    padding: isSmallScreen ? 16 : 32,
+    padding: isMobile ? 16 : 32,
     gap: 16,
     overflow: 'hidden',
   },
