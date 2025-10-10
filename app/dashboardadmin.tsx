@@ -20,36 +20,59 @@ export default function Dashboard() {
       <View style={styles.headerRow}>
         <View style={styles.headerLeft} />
         <Text style={styles.title}>Dashboard</Text>
-          <View style={styles.headerRight}>
-            {Platform.OS !== 'web' ? (
-              <TouchableOpacity style={styles.iconButton} onPress={() => {}} accessibilityLabel="nuevo lacayo">
-                <Ionicons name="person-add" size={20} color="#fff" />
-              </TouchableOpacity>
-            ) : (
-              <TouchableOpacity style={styles.headerButton} onPress={() => {}}>
-                <Text style={styles.headerButtonText}>nuevo lacayo</Text>
-              </TouchableOpacity>
-            )}
+        <View style={styles.headerRight}>
+          {Platform.OS !== 'web' ? (
+            <TouchableOpacity
+              style={styles.iconButton}
+              onPress={() => router.push('/usuarios')}
+              accessibilityLabel="nuevo lacayo"
+            >
+              <Ionicons name="person-add" size={20} color="#fff" />
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity
+              style={styles.headerButton}
+              onPress={() => router.push('/usuarios')}
+            >
+              <Text style={styles.headerButtonText}>nuevo lacayo</Text>
+            </TouchableOpacity>
+          )}
 
-            {Platform.OS !== 'web' ? (
-              <TouchableOpacity style={[styles.iconButton, styles.logoutIconButton]} onPress={handleSignOut} accessibilityLabel="Cerrar sesión">
-                <Ionicons name="log-out-outline" size={20} color="#fff" />
-              </TouchableOpacity>
-            ) : (
-              <TouchableOpacity style={styles.headerLogoutButton} onPress={handleSignOut}>
-                <Text style={styles.headerButtonText}>Cerrar sesión</Text>
-              </TouchableOpacity>
-            )}
-          </View>
+          {Platform.OS !== 'web' ? (
+            <TouchableOpacity
+              style={[styles.iconButton, styles.logoutIconButton]}
+              onPress={handleSignOut}
+              accessibilityLabel="Cerrar sesión"
+            >
+              <Ionicons name="log-out-outline" size={20} color="#fff" />
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity style={styles.headerLogoutButton} onPress={handleSignOut}>
+              <Text style={styles.headerButtonText}>Cerrar sesión</Text>
+            </TouchableOpacity>
+          )}
+        </View>
       </View>
+
       <View style={styles.buttonsContainer}>
-        <TouchableOpacity style={[styles.button, styles.ingreso]} onPress={() => router.push("/ingresos")}>
+        <TouchableOpacity
+          style={[styles.button, styles.ingreso]}
+          onPress={() => router.push('/ingresos')}
+        >
           <Text style={styles.buttonText}>Registrar ingreso</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={[styles.button, styles.egreso]} onPress={() => router.push("/egresos")}>
+
+        <TouchableOpacity
+          style={[styles.button, styles.egreso]}
+          onPress={() => router.push('/egresos')}
+        >
           <Text style={styles.buttonText}>Registrar egreso</Text>
         </TouchableOpacity>
-                <TouchableOpacity style={[styles.button, styles.reporte]} onPress={() => {}}>
+
+        <TouchableOpacity
+          style={[styles.button, styles.reporte]}
+          onPress={() => {}}
+        >
           <Text style={styles.buttonText}>Reportes</Text>
         </TouchableOpacity>
       </View>
@@ -113,11 +136,6 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 12,
     borderRadius: 8,
-  },
-  // Stack buttons vertically on narrow screens
-  headerRightColumn: {
-    flexDirection: 'column',
-    gap: 8,
   },
   headerButtonText: {
     color: '#fff',
