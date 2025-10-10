@@ -150,6 +150,7 @@ const getStyles = (width: number, isSmallScreen: boolean) => StyleSheet.create({
   },
   header: {
     padding: 10,
+    paddingTop: 50,
     backgroundColor: '#f8f8f8',
     borderBottomWidth: 1,
     borderBottomColor: '#eee',
