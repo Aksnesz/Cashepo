@@ -351,10 +351,10 @@ const styles = StyleSheet.create({
         minHeight: 200,
     },
     headerTitle: {
-        fontSize: 32,
         fontWeight: 'bold',
         marginVertical: 16,
         color: '#333',
+        fontSize: 20,
     },
     summaryContainer: {
         marginBottom: 16,
