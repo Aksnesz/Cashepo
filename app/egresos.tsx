@@ -13,7 +13,7 @@ import {
   where,
 } from "firebase/firestore";
 import React, { useEffect, useState } from "react";
-import { Alert, FlatList, Modal, Pressable, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Alert, FlatList, Modal, Platform, Pressable, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useResponsive } from '../hooks/useResponsive';
 
 export default function TabEgresosScreen() {
@@ -70,14 +70,20 @@ export default function TabEgresosScreen() {
       }
     };
 
-    Alert.alert(
-      'Confirmar',
-      `¿Borrar la categoría "${nombre}"? Esta acción no se puede deshacer.`,
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        { text: 'Borrar', style: 'destructive', onPress: () => { void doDelete(); } }
-      ]
-    );
+    if (Platform.OS === 'web') {
+      if (window.confirm(`¿Borrar la categoría "${nombre}"? Esta acción no se puede deshacer.`)) {
+        void doDelete();
+      }
+    } else {
+      Alert.alert(
+        'Confirmar',
+        `¿Borrar la categoría "${nombre}"? Esta acción no se puede deshacer.`,
+        [
+          { text: 'Cancelar', style: 'cancel' },
+          { text: 'Borrar', style: 'destructive', onPress: () => { void doDelete(); } }
+        ]
+      );
+    }
   };
 
   const agregarEgreso = async () => {
@@ -171,9 +177,9 @@ export default function TabEgresosScreen() {
               renderItem={({ item }) => (
                 <View style={styles.categoryRow}>
                   <Text style={styles.categoryText}>{item}</Text>
-                  <Pressable onPress={() => borrarCategoria(item)} style={styles.deleteButton}>
+                  <TouchableOpacity onPress={() => borrarCategoria(item)} style={styles.deleteButton}>
                     <Text style={styles.deleteButtonText}>Borrar</Text>
-                  </Pressable>
+                  </TouchableOpacity>
                 </View>
               )}
               style={{ maxHeight: 200 }}
