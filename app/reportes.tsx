@@ -1,17 +1,19 @@
 import { ThemedText } from '@/components/themed-text';
 import { ThemedTextInput } from '@/components/ui/themed-text-input';
+import { Ionicons } from '@expo/vector-icons';
 import { collection, getDocs, getFirestore } from 'firebase/firestore';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Modal,
+  ScrollView,
   StyleSheet,
   TouchableOpacity,
-  View,
-  ScrollView
+  View
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Graficas from './graficas';
-import { Ionicons } from '@expo/vector-icons';
 
 const monthNames = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 
@@ -23,12 +25,18 @@ const formatCurrency = (amount: number) => {
 };
 
 const ReporteScreen: React.FC = () => {
+  const insets = useSafeAreaInsets();
   const [ingresos, setIngresos] = useState<any[]>([]);
   const [egresos, setEgresos] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'ingreso' | 'egreso' | 'utilidad'>('ingreso');
   const [usernameFilter, setUsernameFilter] = useState<string>('');
   const [page, setPage] = useState<number>(1);
+  
+  // Filtros de mes y año
+  const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth());
+  const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
+  const [showMonthPicker, setShowMonthPicker] = useState(false);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -50,8 +58,22 @@ const ReporteScreen: React.FC = () => {
   }, []);
 
   const { filteredIngresos, filteredEgresos, totalIngresos, totalEgresos, utilidad } = useMemo(() => {
-    const filteredIng = ingresos.filter(i => !usernameFilter || i.username?.toLowerCase().includes(usernameFilter.toLowerCase()));
-    const filteredEgr = egresos.filter(e => !usernameFilter || e.username?.toLowerCase().includes(usernameFilter.toLowerCase()));
+    // Filtrar por usuario
+    let filteredIng = ingresos.filter(i => !usernameFilter || i.username?.toLowerCase().includes(usernameFilter.toLowerCase()));
+    let filteredEgr = egresos.filter(e => !usernameFilter || e.username?.toLowerCase().includes(usernameFilter.toLowerCase()));
+
+    // Filtrar por mes y año
+    filteredIng = filteredIng.filter(i => {
+      if (!i.fecha?.seconds) return false;
+      const fecha = new Date(i.fecha.seconds * 1000);
+      return fecha.getMonth() === selectedMonth && fecha.getFullYear() === selectedYear;
+    });
+
+    filteredEgr = filteredEgr.filter(e => {
+      if (!e.fecha?.seconds) return false;
+      const fecha = new Date(e.fecha.seconds * 1000);
+      return fecha.getMonth() === selectedMonth && fecha.getFullYear() === selectedYear;
+    });
 
     const totalIng = filteredIng.reduce((acc, item) => acc + (item.monto_total || 0), 0);
     const totalEgr = filteredEgr.reduce((acc, item) => acc + (item.monto || 0), 0);
@@ -63,7 +85,7 @@ const ReporteScreen: React.FC = () => {
       totalEgresos: totalEgr,
       utilidad: totalIng - totalEgr,
     };
-  }, [ingresos, egresos, usernameFilter]);
+  }, [ingresos, egresos, usernameFilter, selectedMonth, selectedYear]);
 
   const dataForList = activeTab === 'ingreso' ? filteredIngresos : filteredEgresos;
   const paginatedData = dataForList.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
@@ -87,14 +109,34 @@ const ReporteScreen: React.FC = () => {
             onChangeText={setUsernameFilter}
             style={styles.searchInput}
         />
+        
+        {/* Selector de Mes y Año */}
+        <TouchableOpacity 
+          style={styles.dateFilterButton}
+          onPress={() => setShowMonthPicker(true)}
+        >
+          <Ionicons name="calendar-outline" size={20} color="#7ed957" style={styles.dateIcon} />
+          <ThemedText style={styles.dateFilterText}>
+            {monthNames[selectedMonth]} {selectedYear}
+          </ThemedText>
+          <Ionicons name="chevron-down" size={20} color="#666" />
+        </TouchableOpacity>
     </View>
   );
 
   const renderChart = () => {
     const ingresosPorSemana = [0,0,0,0];
-    filteredIngresos.forEach(item => { const fecha = new Date(item.fecha.seconds * 1000); ingresosPorSemana[Math.floor(fecha.getDate() / 7)] += item.monto_total || 0; });
+    filteredIngresos.forEach(item => { 
+      const fecha = new Date(item.fecha.seconds * 1000); 
+      const weekIndex = Math.min(Math.floor(fecha.getDate() / 7), 3);
+      ingresosPorSemana[weekIndex] += item.monto_total || 0; 
+    });
     const egresosPorSemana = [0,0,0,0];
-    filteredEgresos.forEach(item => { const fecha = new Date(item.fecha.seconds * 1000); egresosPorSemana[Math.floor(fecha.getDate() / 7)] += item.monto || 0; });
+    filteredEgresos.forEach(item => { 
+      const fecha = new Date(item.fecha.seconds * 1000); 
+      const weekIndex = Math.min(Math.floor(fecha.getDate() / 7), 3);
+      egresosPorSemana[weekIndex] += item.monto || 0; 
+    });
     const utilidadPorSemana = ingresosPorSemana.map((ing, i) => ing - egresosPorSemana[i]);
 
     return (
@@ -107,8 +149,8 @@ const ReporteScreen: React.FC = () => {
                 utilidadPorSemana={utilidadPorSemana}
                 ingresos={filteredIngresos}
                 egresos={filteredEgresos}
-                selectedMonth={new Date().getMonth()}
-                selectedYear={new Date().getFullYear()}
+                selectedMonth={selectedMonth}
+                selectedYear={selectedYear}
             />
         </View>
     );
@@ -144,13 +186,101 @@ const ReporteScreen: React.FC = () => {
     </>
   );
 
+  const renderMonthYearPicker = () => {
+    const currentYear = new Date().getFullYear();
+    const years = Array.from({ length: 10 }, (_, i) => currentYear - 5 + i);
+    
+    return (
+      <Modal
+        visible={showMonthPicker}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setShowMonthPicker(false)}
+      >
+        <TouchableOpacity 
+          style={styles.modalOverlay}
+          activeOpacity={1}
+          onPress={() => setShowMonthPicker(false)}
+        >
+          <View style={styles.pickerContainer}>
+            <View style={styles.pickerHeader}>
+              <ThemedText style={styles.pickerTitle}>Seleccionar Período</ThemedText>
+              <TouchableOpacity onPress={() => setShowMonthPicker(false)}>
+                <Ionicons name="close" size={24} color="#666" />
+              </TouchableOpacity>
+            </View>
+            
+            <ScrollView style={styles.pickerContent}>
+              {/* Selector de Año */}
+              <ThemedText style={styles.pickerSectionTitle}>Año</ThemedText>
+              <View style={styles.yearGrid}>
+                {years.map(year => (
+                  <TouchableOpacity
+                    key={year}
+                    style={[
+                      styles.yearButton,
+                      selectedYear === year && styles.yearButtonActive
+                    ]}
+                    onPress={() => setSelectedYear(year)}
+                  >
+                    <ThemedText style={[
+                      styles.yearButtonText,
+                      selectedYear === year && styles.yearButtonTextActive
+                    ]}>
+                      {year}
+                    </ThemedText>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              {/* Selector de Mes */}
+              <ThemedText style={styles.pickerSectionTitle}>Mes</ThemedText>
+              <View style={styles.monthGrid}>
+                {monthNames.map((month, index) => (
+                  <TouchableOpacity
+                    key={index}
+                    style={[
+                      styles.monthButton,
+                      selectedMonth === index && styles.monthButtonActive
+                    ]}
+                    onPress={() => {
+                      setSelectedMonth(index);
+                      setPage(1);
+                    }}
+                  >
+                    <ThemedText style={[
+                      styles.monthButtonText,
+                      selectedMonth === index && styles.monthButtonTextActive
+                    ]}>
+                      {month}
+                    </ThemedText>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </ScrollView>
+
+            <View style={styles.pickerFooter}>
+              <TouchableOpacity
+                style={styles.applyButton}
+                onPress={() => setShowMonthPicker(false)}
+              >
+                <ThemedText style={styles.applyButtonText}>Aplicar</ThemedText>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </TouchableOpacity>
+      </Modal>
+    );
+  };
+
   if (loading) {
     return <View style={styles.centered}><ActivityIndicator size="large" color="#7ed957" /></View>;
   }
 
   return (
-    <FlatList
-        style={styles.container}
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+      <FlatList
+        style={styles.flatList}
         data={paginatedData}
         keyExtractor={(item) => item.id}
         renderItem={renderListItem}
@@ -170,7 +300,9 @@ const ReporteScreen: React.FC = () => {
             )
         )}
         contentContainerStyle={styles.contentContainer}
-    />
+      />
+      {renderMonthYearPicker()}
+    </View>
   );
 };
 
@@ -204,6 +336,9 @@ const styles = StyleSheet.create({
         flex: 1,
         backgroundColor: '#F5F5F5',
     },
+    flatList: {
+        flex: 1,
+    },
     contentContainer: {
         paddingHorizontal: 16,
         paddingBottom: 32,
@@ -213,6 +348,7 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
         alignItems: 'center',
         backgroundColor: '#F5F5F5',
+        minHeight: 200,
     },
     headerTitle: {
         fontSize: 32,
@@ -289,7 +425,26 @@ const styles = StyleSheet.create({
         backgroundColor: '#F5F5F5',
         borderRadius: 8,
         padding: 12,
-        borderWidth: 0, // Remove border
+        borderWidth: 0,
+        marginBottom: 12,
+    },
+    dateFilterButton: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: '#F5F5F5',
+        borderRadius: 8,
+        padding: 12,
+        borderWidth: 1,
+        borderColor: '#E0E0E0',
+    },
+    dateIcon: {
+        marginRight: 8,
+    },
+    dateFilterText: {
+        flex: 1,
+        fontSize: 16,
+        color: '#333',
+        fontWeight: '500',
     },
     listHeaderTitle: {
         fontSize: 20,
@@ -307,7 +462,7 @@ const styles = StyleSheet.create({
     },
     listItemIcon: {
         padding: 10,
-        borderRadius: 25, // Make it a circle
+        borderRadius: 25,
         marginRight: 16,
     },
     listItemTextContainer: {
@@ -333,7 +488,7 @@ const styles = StyleSheet.create({
     },
     paginationButton: {
         backgroundColor: '#7ed957',
-        borderRadius: 20, // Circle button
+        borderRadius: 20,
         padding: 8,
         marginHorizontal: 16,
     },
@@ -341,6 +496,111 @@ const styles = StyleSheet.create({
         backgroundColor: '#ccc',
     },
     paginationText: {
+        fontSize: 16,
+        fontWeight: 'bold',
+    },
+    // Estilos del Modal de Fecha
+    modalOverlay: {
+        flex: 1,
+        backgroundColor: 'rgba(0, 0, 0, 0.5)',
+        justifyContent: 'center',
+        alignItems: 'center',
+    },
+    pickerContainer: {
+        backgroundColor: '#fff',
+        borderRadius: 16,
+        width: '90%',
+        maxWidth: 400,
+        maxHeight: '80%',
+        overflow: 'hidden',
+    },
+    pickerHeader: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        padding: 16,
+        borderBottomWidth: 1,
+        borderBottomColor: '#E0E0E0',
+    },
+    pickerTitle: {
+        fontSize: 18,
+        fontWeight: 'bold',
+        color: '#333',
+    },
+    pickerContent: {
+        padding: 16,
+    },
+    pickerSectionTitle: {
+        fontSize: 16,
+        fontWeight: '600',
+        color: '#666',
+        marginTop: 8,
+        marginBottom: 12,
+    },
+    yearGrid: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        justifyContent: 'space-between',
+        marginBottom: 16,
+    },
+    yearButton: {
+        width: '23%',
+        paddingVertical: 12,
+        borderRadius: 8,
+        backgroundColor: '#F5F5F5',
+        alignItems: 'center',
+        marginBottom: 8,
+    },
+    yearButtonActive: {
+        backgroundColor: '#7ed957',
+    },
+    yearButtonText: {
+        fontSize: 16,
+        color: '#666',
+        fontWeight: '500',
+    },
+    yearButtonTextActive: {
+        color: '#fff',
+        fontWeight: 'bold',
+    },
+    monthGrid: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        justifyContent: 'space-between',
+    },
+    monthButton: {
+        width: '48%',
+        paddingVertical: 12,
+        borderRadius: 8,
+        backgroundColor: '#F5F5F5',
+        alignItems: 'center',
+        marginBottom: 8,
+    },
+    monthButtonActive: {
+        backgroundColor: '#7ed957',
+    },
+    monthButtonText: {
+        fontSize: 14,
+        color: '#666',
+        fontWeight: '500',
+    },
+    monthButtonTextActive: {
+        color: '#fff',
+        fontWeight: 'bold',
+    },
+    pickerFooter: {
+        padding: 16,
+        borderTopWidth: 1,
+        borderTopColor: '#E0E0E0',
+    },
+    applyButton: {
+        backgroundColor: '#7ed957',
+        borderRadius: 8,
+        paddingVertical: 14,
+        alignItems: 'center',
+    },
+    applyButtonText: {
+        color: '#fff',
         fontSize: 16,
         fontWeight: 'bold',
     },

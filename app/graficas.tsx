@@ -3,7 +3,7 @@ import React from 'react';
 import { Dimensions, StyleSheet, Text, View } from 'react-native';
 import { BarChart, PieChart } from 'react-native-chart-kit';
 
-const screenWidth = Math.min(Dimensions.get('window').width - 32, 700);
+const screenWidth = 300;
 const monthNames = [
   'Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'
 ];
