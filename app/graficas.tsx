@@ -1,6 +1,6 @@
 // Graficas.tsx
 import React from 'react';
-import { Dimensions, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { BarChart, PieChart } from 'react-native-chart-kit';
 
 const screenWidth = 300;
@@ -74,8 +74,8 @@ const Graficas: React.FC<GraficasProps> = ({
   const porcentajeTotalEgresos = utilidad > 0 ? (totalEgresos / totalUtilidadEgresos) * 100 : 100;
 
   const dataPieUtilidad = [
-    { name: 'Utilidad', population: utilidad > 0 ? utilidad : 0, color: '#2e7d32', legendFontColor: '#374151', legendFontSize: 14 },
-    { name: 'Egresos', population: totalEgresos, color: '#c62828', legendFontColor: '#374151', legendFontSize: 14 }
+    { name: '', population: utilidad > 0 ? utilidad : 0, color: '#2e7d32', legendFontColor: '#374151', legendFontSize: 14 },
+    { name: '', population: totalEgresos, color: '#c62828', legendFontColor: '#374151', legendFontSize: 14 }
   ];
 
   return (

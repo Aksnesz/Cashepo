@@ -19,14 +19,32 @@ export default function TabTwoScreen() {
 
   const ingresosRef = collection(db, "ingresos");
 
+
+  const handleMontoChange = (text: string) => {
+    // Solo permitir números y un punto decimal
+    const filteredText = text.replace(/[^0-9.]/g, '');
+    
+    // Contar puntos decimales
+    const puntos = filteredText.split('.').length - 1;
+    
+    // Si hay más de un punto, no actualizar el estado
+    if (puntos <= 1) {
+      setMonto(filteredText);
+    }
+  };
   const agregarIngreso = async () => {
     if (!monto || !tipo) {
       toastRef.current?.show('Completa al menos monto y tipo', 'error');
       return;
     }
-    const montoNumber = parseFloat(monto);
-    if (isNaN(montoNumber) || montoNumber <= 0) {
-      toastRef.current?.show('Monto inválido. Debe ser mayor a 0', 'error');
+
+    if (monto.length > 7) {
+      toastRef.current?.show('Monto no puede tener más de 6 dígitos', 'error');
+      return;
+    }
+const montoNumber = parseFloat(monto);
+    if (isNaN(montoNumber) || montoNumber < 1) {
+      toastRef.current?.show('Monto inválido. Debe ser igual o mayor a 1', 'error');
       return;
     }
 
@@ -77,12 +95,13 @@ export default function TabTwoScreen() {
         Agregar Nuevo Ingreso
       </ThemedText>
 
-      <ThemedTextInput
+<ThemedTextInput
         placeholder="Monto total"
         keyboardType="numeric"
         value={monto}
-        onChangeText={setMonto}
+        onChangeText={handleMontoChange}
         style={styles.input}
+        maxLength={7}
       />
 
       <ThemedText style={styles.label}>Tipo de ingreso</ThemedText>

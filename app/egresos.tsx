@@ -16,7 +16,7 @@ import React, { useEffect, useState } from "react";
 import { Alert, FlatList, Modal, Platform, Pressable, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { useResponsive } from '../hooks/useResponsive';
 
-export default function TabEgresosScreen() {
+export default function TabEgresosScreen({ canEditCategories = false }: { canEditCategories?: boolean }) {
   const [monto, setMonto] = useState("");
   const [categoria, setCategoria] = useState("");
   const [descripcion, setDescripcion] = useState("");
@@ -38,6 +38,20 @@ export default function TabEgresosScreen() {
 
     return () => unsubscribe();
   }, [categoriasRef]);
+
+const handleMontoChange = (text: string) => {
+    // Solo permitir números y un punto decimal
+    const filteredText = text.replace(/[^0-9.]/g, '');
+    
+    // Contar puntos decimales
+    const puntos = filteredText.split('.').length - 1;
+    
+    // Si hay más de un punto, no actualizar el estado
+    if (puntos <= 1) {
+      setMonto(filteredText);
+    }
+  };
+
 
   const agregarCategoria = async () => {
     if (!nuevaCategoria.trim()) return Alert.alert("Error", "Escribe un nombre válido"); 
@@ -89,6 +103,11 @@ export default function TabEgresosScreen() {
   const agregarEgreso = async () => {
     if (!monto || !categoria) return Alert.alert("Error", "Completa monto y categoría");
     
+    const montoNumber = parseFloat(monto);
+    if (isNaN(montoNumber) || montoNumber < 1) {
+      return Alert.alert("Error", "Monto inválido. Debe ser igual o mayor a 1");
+    }
+
     try {
       const currentUser = await getCurrentUser();
       let username = 'Anónimo';
@@ -129,12 +148,13 @@ export default function TabEgresosScreen() {
         Registrar Nuevo Egreso
       </ThemedText>
 
-      <ThemedTextInput
-        placeholder="Monto del egreso"
+<ThemedTextInput
+        placeholder="Monto total"
         keyboardType="numeric"
         value={monto}
-        onChangeText={setMonto}
+        onChangeText={handleMontoChange}
         style={styles.input}
+        maxLength={7}
       />
 
       <ThemedText style={styles.label}>Categoría del egreso</ThemedText>
@@ -145,52 +165,56 @@ export default function TabEgresosScreen() {
         placeholder="Selecciona una categoría"
       />
 
-      <TouchableOpacity style={styles.secondaryButton} onPress={() => setModalVisible(true)}>
-        <ThemedText style={styles.secondaryButtonText}>Edición de categorías</ThemedText>
-      </TouchableOpacity>
+      {canEditCategories && (
+        <>
+          <TouchableOpacity style={styles.secondaryButton} onPress={() => setModalVisible(true)}>
+            <ThemedText style={styles.secondaryButtonText}>Edición de categorías</ThemedText>
+          </TouchableOpacity>
 
-      <Modal
-        visible={modalVisible}
-        animationType="slide"
-        transparent={true}
-        onRequestClose={() => setModalVisible(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <ThemedText type="title" style={{ marginBottom: 10 }}>Edición de categorías</ThemedText>
+          <Modal
+            visible={modalVisible}
+            animationType="slide"
+            transparent={true}
+            onRequestClose={() => setModalVisible(false)}
+          >
+            <View style={styles.modalOverlay}>
+              <View style={styles.modalContent}>
+                <ThemedText type="title" style={{ marginBottom: 10 }}>Edición de categorías</ThemedText>
 
-            <ThemedText style={styles.label}>Agregar nueva categoría</ThemedText>
-            <ThemedTextInput
-              placeholder="Ej: Mantenimiento, Gasolina, etc."
-              value={nuevaCategoria}
-              onChangeText={setNuevaCategoria}
-              style={styles.input}
-            />
-            <TouchableOpacity style={styles.button} onPress={agregarCategoria}>
-              <ThemedText style={styles.buttonText}>Agregar categoría</ThemedText>
-            </TouchableOpacity>
+                <ThemedText style={styles.label}>Agregar nueva categoría</ThemedText>
+                <ThemedTextInput
+                  placeholder="Ej: Mantenimiento, Gasolina, etc."
+                  value={nuevaCategoria}
+                  onChangeText={setNuevaCategoria}
+                  style={styles.input}
+                />
+                <TouchableOpacity style={styles.button} onPress={agregarCategoria}>
+                  <ThemedText style={styles.buttonText}>Agregar categoría</ThemedText>
+                </TouchableOpacity>
 
-            <ThemedText style={[styles.label, { marginTop: 15 }]}>Categorías existentes</ThemedText>
-            <FlatList
-              data={categorias}
-              keyExtractor={(item) => item}
-              renderItem={({ item }) => (
-                <View style={styles.categoryRow}>
-                  <Text style={styles.categoryText}>{item}</Text>
-                  <TouchableOpacity onPress={() => borrarCategoria(item)} style={styles.deleteButton}>
-                    <Text style={styles.deleteButtonText}>Borrar</Text>
-                  </TouchableOpacity>
-                </View>
-              )}
-              style={{ maxHeight: 200 }}
-            />
+                <ThemedText style={[styles.label, { marginTop: 15 }]}>Categorías existentes</ThemedText>
+                <FlatList
+                  data={categorias}
+                  keyExtractor={(item) => item}
+                  renderItem={({ item }) => (
+                    <View style={styles.categoryRow}>
+                      <Text style={styles.categoryText}>{item}</Text>
+                      <TouchableOpacity onPress={() => borrarCategoria(item)} style={styles.deleteButton}>
+                        <Text style={styles.deleteButtonText}>Borrar</Text>
+                      </TouchableOpacity>
+                    </View>
+                  )}
+                  style={{ maxHeight: 200 }}
+                />
 
-            <TouchableOpacity style={[styles.secondaryButton, { marginTop: 15 }]} onPress={() => setModalVisible(false)}>
-              <ThemedText style={styles.secondaryButtonText}>Cerrar</ThemedText>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+                <TouchableOpacity style={[styles.secondaryButton, { marginTop: 15 }]} onPress={() => setModalVisible(false)}>
+                  <ThemedText style={styles.secondaryButtonText}>Cerrar</ThemedText>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </Modal>
+        </>
+      )}
 
       <ThemedTextInput
         placeholder="Descripción (opcional)"

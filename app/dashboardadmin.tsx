@@ -80,6 +80,9 @@ export default function DashboardAdmin() {
   const renderContent = () => {
     if (selectedComponent) {
       const Component = selectedComponent;
+      if (Component === EgresosScreen) {
+        return <EgresosScreen canEditCategories={true} />;
+      }
       return <Component />;
     }
     return <ThemedText style={styles.contentText}>Seleccione una opción del menú</ThemedText>;
