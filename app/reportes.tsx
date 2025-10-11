@@ -103,13 +103,6 @@ const ReporteScreen: React.FC = () => {
 
   const renderFilters = () => (
     <View style={[styles.card, styles.filtersContainer]}>
-        <ThemedTextInput
-            placeholder="Buscar por nombre de usuario..."
-            value={usernameFilter}
-            onChangeText={setUsernameFilter}
-            style={styles.searchInput}
-        />
-        
         {/* Selector de Mes y Año */}
         <TouchableOpacity 
           style={styles.dateFilterButton}
