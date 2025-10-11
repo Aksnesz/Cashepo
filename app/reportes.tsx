@@ -215,10 +215,10 @@ const styles = StyleSheet.create({
         backgroundColor: '#F5F5F5',
     },
     headerTitle: {
-        fontSize: 32,
         fontWeight: 'bold',
         marginVertical: 16,
         color: '#333',
+        fontSize: 20,
     },
     summaryContainer: {
         marginBottom: 16,
